@@ -1,0 +1,10 @@
+{
+  "UNKNOWN": "This did not work. Try again in a few minutes.",
+  "NETWORK_ERROR": "We could not reach the server. Check your internet connection and try again.",
+  "UNAUTHORIZED": "Please log in to continue.",
+  "FORBIDDEN": "You do not have permission to do this.",
+  "NOT_FOUND": "We could not find what you were looking for.",
+  "VALIDATION_FAILED": "Some details are missing or not correct.",
+  "CSRF_INVALID": "This page is out of date. Reload it and try again.",
+  "TOO_MANY_REQUESTS": "Too many attempts. Wait a little and try again."
+}

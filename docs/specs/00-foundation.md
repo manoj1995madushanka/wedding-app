@@ -73,9 +73,13 @@ wedding-app/
         web/                     controllers, request and response records
       (accounts, membership, horoscope, wedding, marketplace, notification, media, shared)
     src/main/resources/db/migration/
+    openapi.json                 the API document, saved by ApiDocumentTest
   frontend/
+    src/app/                     start page, base layout, routes
     src/features/matrimony/      screens, hooks and components per module
-    src/shared/  src/i18n/en/  src/i18n/si/
+    src/shared/                  API client and types, shared components
+    src/i18n/en/  src/i18n/si/   one folder per language
+    e2e/                         tests in a real browser
 ```
 
 `com.weddingapp` is a placeholder until the product has a name.
@@ -93,7 +97,8 @@ wedding-app/
 ## 4. API rules
 
 - Base path `/api/v1`. JSON. `camelCase` fields.
-- The OpenAPI document is generated from the backend, and the frontend's TypeScript types are generated from it.
+- The OpenAPI document is generated from the backend, and the frontend's TypeScript types are generated from it. `npm run api:update` does both, and tests fail when either is out of date. The running application does not publish the document.
+- A field in a request or response record is always present unless it is marked `@Nullable`.
 - Errors use `application/problem+json` with a stable `code`, for example `MEMBERSHIP_REQUIRED`. The frontend translates codes; the backend never sends text meant for the screen.
 - A business rule throws `DomainException` with a kind and its own code. The kind sets the HTTP status:
 
@@ -199,7 +204,7 @@ A feature is done when:
 ## 12. Build steps
 
 1. **Done.** Create the backend with the empty modules, the module test, Flyway, Docker Compose, and problem+json errors.
-2. Create the frontend with routing, both languages, API type generation, and a base layout.
+2. **Done.** Create the frontend with routing, both languages, API type generation, and a base layout.
 3. Add `shared` types: `Money`, `District`, phone number, ids.
 4. Add `media` with the local storage version, metadata removal and signed links.
 5. Add `notification` with in-app messages, the email sender and the log-only SMS sender. Also retry failed events on a schedule: so far they are retried only when the application restarts.

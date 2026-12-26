@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc", "jsx-a11y", "vitest"],
+  "ignorePatterns": ["dist", "src/shared/api/schema.d.ts"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "jsx-a11y/prefer-tag-over-role": "off",
+    "react/jsx-no-literals": ["error", { "restrictedAttributes": ["alt", "aria-label", "placeholder", "title"] }]
+  }
+}

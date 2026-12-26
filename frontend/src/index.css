@@ -1,0 +1,26 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/noto-sans-sinhala';
+
+@theme {
+  /* The device's own font for Latin letters, ours for Sinhala ones. A page without Sinhala downloads no font. */
+  --font-sans: system-ui, 'Noto Sans Sinhala Variable', sans-serif;
+  --font-system: system-ui, sans-serif;
+
+  --color-brand: #7a1f4b;
+  --color-brand-dark: #5c1538;
+  --color-brand-soft: #f8edf2;
+  --color-ink: #241a20;
+  --color-ink-soft: #5b4d55;
+  --color-line: #e4d9df;
+}
+
+@layer base {
+  body {
+    /* Sinhala letters reach higher and lower than Latin ones, so lines need more room. */
+    @apply bg-white font-sans leading-relaxed text-ink;
+  }
+
+  :focus-visible {
+    @apply outline-3 outline-offset-2 outline-brand;
+  }
+}

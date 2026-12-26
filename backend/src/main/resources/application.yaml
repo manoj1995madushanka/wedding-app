@@ -3,6 +3,9 @@
 spring:
   application:
     name: wedding-app
+  flyway:
+    # Without this, a database user named like a module ("wedding") makes Flyway lose its history after the first start.
+    default-schema: public
   jpa:
     open-in-view: false
     hibernate:

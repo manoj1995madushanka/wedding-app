@@ -4,6 +4,7 @@ import com.weddingapp.shared.DomainException;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSourceResolvable;
@@ -43,7 +44,7 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
 	private final AuthenticationTrustResolver trust = new AuthenticationTrustResolverImpl();
 
 	/** One rejected input. {@code field} is null when the rule covers the whole request. */
-	record InputError(String field, String code) {
+	record InputError(@Nullable String field, String code) {
 	}
 
 	@ExceptionHandler

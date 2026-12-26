@@ -1,0 +1,20 @@
+{
+  "languageName": "English",
+  "productName": "Wedding App",
+  "skipToContent": "Skip to content",
+  "language": "Language",
+  "home": {
+    "title": "Everything for your wedding, in one place",
+    "text": "Find a partner, match horoscopes, plan the budget together and hire vendors.",
+    "notReady": "We are still building this website."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "text": "The address may be wrong, or the page may have moved.",
+    "goHome": "Go to the home page"
+  },
+  "failure": {
+    "title": "Something went wrong",
+    "tryAgain": "Try again"
+  }
+}

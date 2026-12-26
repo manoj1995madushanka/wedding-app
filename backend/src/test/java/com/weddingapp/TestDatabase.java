@@ -14,7 +14,9 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @TestConfiguration(proxyBeanMethods = false)
 public class TestDatabase {
 
-	private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.7"); // as in compose.yaml
+	private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.7") // as in compose.yaml
+		.withDatabaseName("wedding")
+		.withUsername("wedding"); // also the name of a schema, which changes where PostgreSQL looks first
 
 	@Bean
 	DynamicPropertyRegistrar databaseAddress() {

@@ -107,8 +107,12 @@ class ProblemResponseTest {
 	}
 
 	@Test
-	void changeWithoutCsrfTokenIsRefused() {
-		expectProblem(client.post().uri("/anything").exchange(), 403, "CSRF_INVALID");
+	void changeWithoutCsrfTokenIsRefusedAndGetsOne() {
+		RestTestClient.ResponseSpec response = client.post().uri("/anything").exchange();
+
+		// The frontend repeats the change with this token.
+		response.expectCookie().exists("XSRF-TOKEN");
+		expectProblem(response, 403, "CSRF_INVALID");
 	}
 
 	@Test

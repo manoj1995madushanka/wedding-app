@@ -25,3 +25,40 @@ cd backend
 ```
 
 Docker must be running, because the tests start their own PostgreSQL. They do not touch your local data.
+
+## Run the frontend
+
+You need Node 26.
+
+```sh
+cd frontend
+npm ci
+npm run dev                 # http://localhost:5173
+```
+
+It works without the backend for now, because no page needs data yet. Calls to `/api` go to the backend at port 8080.
+
+## Test the frontend
+
+```sh
+cd frontend
+npx playwright install chromium-headless-shell   # once, the browser for the tests
+npm run check
+```
+
+`check` runs everything: API types, code rules, types, `npm test`, and `npm run test:e2e` in a real browser at 360 and 1280 px.
+
+## Change the API
+
+After changing a controller, or a request or response record, run this and commit both files it writes:
+
+```sh
+cd frontend
+npm run api:update          # backend/openapi.json and frontend/src/shared/api/schema.d.ts
+```
+
+If you forget, `./mvnw test` or `npm run check` fails. Every field counts as always present unless the record marks it `@Nullable`.
+
+## Add a language
+
+Copy `frontend/src/i18n/en` to a folder with the language code, such as `ta`, and translate the texts. Nothing else changes, and `npm test` lists any missing text.

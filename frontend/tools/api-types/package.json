@@ -1,0 +1,13 @@
+{
+  "name": "api-types",
+  "private": true,
+  "description": "Generates the API types. Separate because openapi-typescript needs TypeScript 5 and the app uses 7.",
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "generate": "openapi-typescript ../../../backend/openapi.json -o ../../src/shared/api/schema.d.ts",
+    "check": "openapi-typescript ../../../backend/openapi.json -o ../../src/shared/api/schema.d.ts --check"
+  }
+}

@@ -3,6 +3,11 @@
 spring:
   application:
     name: wedding-app
+  jackson:
+    datatype:
+      enum:
+        # Otherwise 3 or "3" is read as the fourth district in the list.
+        fail-on-numbers-for-enums: true
   flyway:
     # Without this, a database user named like a module ("wedding") makes Flyway lose its history after the first start.
     default-schema: public

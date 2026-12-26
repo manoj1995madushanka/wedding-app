@@ -18,6 +18,7 @@
 	<properties>
 		<java.version>21</java.version>
 		<spring-modulith.version>2.2.0</spring-modulith.version>
+		<libphonenumber.version>9.0.46</libphonenumber.version>
 		<springdoc.version>3.3.1</springdoc.version>
 	</properties>
 
@@ -70,6 +71,12 @@
 		<dependency>
 			<groupId>org.springframework.modulith</groupId>
 			<artifactId>spring-modulith-starter-jdbc</artifactId>
+		</dependency>
+		<!-- Knows the phone numbers of every country. They change, so take a new version from time to time. -->
+		<dependency>
+			<groupId>com.googlecode.libphonenumber</groupId>
+			<artifactId>libphonenumber</artifactId>
+			<version>${libphonenumber.version}</version>
 		</dependency>
 
 		<dependency>

@@ -39,7 +39,7 @@ An arrow means "depends on". It covers both calling the other module's public in
 | `marketplace` | Vendors, listings, enquiries, quotes, bookings, reviews | [06](06-vendor-marketplace.md) to [10](10-music-providers.md) |
 | `notification` | In-app, email and SMS messages | This file, section 8 |
 | `media` | Private file storage and image processing | This file, section 7 |
-| `shared` | `Money`, `District`, typed ids, clock. No business rules | This file |
+| `shared` | `Money`, `District`, phone number, ids, clock. No business rules | This file, section 5 |
 
 ## 2. Technology
 
@@ -111,7 +111,7 @@ wedding-app/
   | `TOO_MANY` | 429 |
   | `UNAVAILABLE` | 503 |
 
-- Any other error uses its HTTP status name as the code, such as `NOT_FOUND` or `UNAUTHORIZED`. Two are more specific: `VALIDATION_FAILED` (400) with `errors: [{field, code}]`, and `CSRF_INVALID` (403).
+- Any other error uses its HTTP status name as the code, such as `NOT_FOUND` or `UNAUTHORIZED`. Two are more specific: `VALIDATION_FAILED` (400) with `errors: [{field, code}]`, and `CSRF_INVALID` (403). A value in the body that does not fit its type, such as a phone number that does not exist, is a `VALIDATION_FAILED` with the code `INVALID` for that field.
 - Every address needs a login unless `SecurityConfiguration` in `accounts` opens it.
 - A resource the caller may not know about returns `404`, not `403`.
 - Lists use cursor paging: `?cursor=&limit=`, default 20, maximum 50.
@@ -123,12 +123,12 @@ wedding-app/
 
 | Kind | Rule |
 | --- | --- |
-| Ids | UUID version 7, created by the application |
-| Money | `Money(amount, currency)`, `NUMERIC(14,2)`, LKR only in version 1. Never `double` |
+| Ids | UUID version 7, created by the application with `UuidV7`. Each aggregate has its own type, such as `AccountId`, in the module that owns it. It goes in `shared` only if a module that may not depend on the owner needs it |
+| Money | `Money(amount, currency)`, `NUMERIC(14,2)`, LKR only in version 1. Never `double`, so JSON sends the amount as text: `{"amount": "1650000.00", "currency": "LKR"}`. Percentages round half a cent away from zero, so 50.005 becomes 50.01. An amount with more than two decimals is refused, not rounded |
 | Moments | `timestamptz` in UTC, shown in Asia/Colombo |
 | Calendar dates | `date`, for wedding dates and birth dates |
-| Phone numbers | E.164, for example `+94771234567`. Accept `077 123 4567` as input |
-| Districts | Fixed list of Sri Lanka's 25 districts, with English and Sinhala names |
+| Phone numbers | E.164, for example `+94771234567`. Accept `077 123 4567` as input. Without a country code a number is Sri Lankan. Each entity chooses how it saves one, because contact details must be encrypted (section 10) |
+| Districts | Fixed list of Sri Lanka's 25 districts, with English and Sinhala names. The API and the database use codes such as `KANDY`. The names are in the frontend's `districts.json`, one for each language |
 | Countries | ISO 3166-1 alpha-2 code |
 
 Every table has `created_at`, `updated_at` and, for aggregates, `version`.
@@ -205,7 +205,7 @@ A feature is done when:
 
 1. **Done.** Create the backend with the empty modules, the module test, Flyway, Docker Compose, and problem+json errors.
 2. **Done.** Create the frontend with routing, both languages, API type generation, and a base layout.
-3. Add `shared` types: `Money`, `District`, phone number, ids.
-4. Add `media` with the local storage version, metadata removal and signed links.
+3. **Done.** Add `shared` types: `Money`, `District`, phone number, ids.
+4. Add `media` with the local storage version, metadata removal and signed links. Also add the clock to `shared`: links that end after five minutes are the first thing that needs one.
 5. Add `notification` with in-app messages, the email sender and the log-only SMS sender. Also retry failed events on a schedule: so far they are retried only when the application restarts.
 6. Add a CI job that runs all tests on every push.

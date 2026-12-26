@@ -25,12 +25,13 @@ class ModuleStructureTest {
 		modules.verify();
 	}
 
+	/** The types directly in {@code shared} follow the same rule, because domain code uses them. */
 	@Test
 	void domainCodeKnowsNothingAboutFrameworks() {
-		noClasses().that().resideInAPackage("com.weddingapp.*.domain..")
+		noClasses().that().resideInAnyPackage("com.weddingapp.*.domain..", "com.weddingapp.shared")
+			.and().doNotHaveSimpleName("package-info")
 			.should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "org.hibernate..",
 					"jakarta.persistence..", "jakarta.servlet..", "java.net.http..")
-			.allowEmptyShould(true)
 			.check(new ClassFileImporter().withImportOption(new ImportOption.DoNotIncludeTests())
 				.importPackages("com.weddingapp"));
 	}

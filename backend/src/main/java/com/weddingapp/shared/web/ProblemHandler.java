@@ -13,6 +13,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AuthenticationTrustResolver;
 import org.springframework.security.authentication.AuthenticationTrustResolverImpl;
@@ -29,6 +30,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DatabindException;
 
 /**
  * Turns every exception into {@code application/problem+json} with a stable {@code code}.
@@ -90,6 +93,16 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
 		return invalid(ex, ex.getAllErrors().stream().map(ProblemHandler::inputError), headers, request);
 	}
 
+	/** The body is JSON, but one value does not fit its type, such as a phone number that does not exist. */
+	@Override
+	protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
+			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+		if (ex.getCause() instanceof DatabindException cause && !cause.getPath().isEmpty()) {
+			return invalid(ex, Stream.of(new InputError(field(cause), "INVALID")), headers, request);
+		}
+		return super.handleHttpMessageNotReadable(ex, headers, status, request);
+	}
+
 	@Override
 	protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
 			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
@@ -137,6 +150,19 @@ class ProblemHandler extends ResponseEntityExceptionHandler {
 		}
 		String parameter = result.getMethodParameter().getParameterName();
 		return result.getResolvableErrors().stream().map(error -> new InputError(parameter, constraint(error)));
+	}
+
+	/** Written as Spring does for its own checks: {@code prices[1].amount}. */
+	private static String field(DatabindException ex) {
+		StringBuilder field = new StringBuilder();
+		for (JacksonException.Reference step : ex.getPath()) {
+			if (step.getPropertyName() == null) {
+				field.append('[').append(step.getIndex()).append(']');
+			} else {
+				field.append(field.isEmpty() ? "" : ".").append(step.getPropertyName());
+			}
+		}
+		return field.toString();
 	}
 
 	private static InputError inputError(ObjectError error) {

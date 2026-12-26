@@ -4,7 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonFormat.Shape;
 import com.weddingapp.IntegrationTest;
+import com.weddingapp.shared.AccountId;
+import com.weddingapp.shared.District;
+import com.weddingapp.shared.Money;
+import com.weddingapp.shared.PhoneNumber;
 import com.weddingapp.shared.web.ProblemHandler.InputError;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -22,10 +28,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springdoc.core.customizers.GlobalOpenApiCustomizer;
+import org.springdoc.core.customizers.PropertyCustomizer;
 import org.springdoc.core.models.GroupedOpenApi;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -34,7 +42,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -100,6 +110,30 @@ class ApiDocumentTest {
 		assertThat(texts(item.at("/properties/note/type"))).containsExactlyInAnyOrder("string", "null");
 	}
 
+	@Test
+	void sharedTypesMatchTheirJson() {
+		JsonNode document = json(document("samples"));
+		JsonNode fields = document.at("/components/schemas/Values/properties");
+		JsonNode money = document.at("/components/schemas/Money/properties");
+		String id = "0197f3a2-6c1e-7b3a-9d52-1f0e8a7c4b21";
+
+		JsonNode answer = json(text(mvc.put().uri("/samples/" + id).with(user("someone")).with(csrf())
+			.contentType("application/json").content("""
+					{"accountId": "0197f3a2-0000-7000-8000-000000000000", "phone": "077 123 4567", "district": "KANDY",
+					"price": {"amount": "1650000", "currency": "LKR"}}""")));
+
+		assertThat(answer).isEqualTo(json("""
+				{"accountId": "%s", "phone": "+94771234567", "district": "KANDY",
+				"price": {"amount": "1650000.00", "currency": "LKR"}}""".formatted(id)));
+		assertThat(document.at("/paths/~1samples~1{id}/put/parameters/0/schema/type").asString()).isEqualTo("string");
+		assertThat(fields.at("/accountId/type").asString()).isEqualTo("string");
+		assertThat(fields.at("/phone/type").asString()).isEqualTo("string");
+		assertThat(texts(fields.at("/district/enum"))).hasSize(25).contains("KANDY");
+		assertThat(fields.at("/price/$ref").asString()).isEqualTo("#/components/schemas/Money");
+		assertThat(money.at("/amount/type").asString()).isEqualTo("string");
+		assertThat(texts(money.at("/currency/enum"))).containsExactly("LKR");
+	}
+
 	private String document(String group) {
 		return text(mvc.get().uri("/v3/api-docs/" + group).with(user("someone")));
 	}
@@ -141,6 +175,18 @@ class ApiDocumentTest {
 				document.servers(List.of(new Server().url("/"))); // or springdoc writes the test's own address
 				addErrorFormat(document);
 				document.getComponents().getSchemas().values().forEach(Documents::requireFields);
+			};
+		}
+
+		/** Springdoc describes these by their Java type, so {@link Money} would be documented as a number. */
+		@Bean
+		PropertyCustomizer numbersSentAsText() {
+			return (field, type) -> {
+				if (type.getCtxAnnotations() != null && Stream.of(type.getCtxAnnotations())
+					.anyMatch(mark -> mark instanceof JsonFormat format && format.shape() == Shape.STRING)) {
+					field.setTypes(Set.of("string"));
+				}
+				return field;
 			};
 		}
 
@@ -186,9 +232,17 @@ class ApiDocumentTest {
 		record Item(String name, int count, List<Part> parts, @Nullable String note, @Nullable Part mainPart) {
 		}
 
+		record Values(AccountId accountId, PhoneNumber phone, District district, Money price) {
+		}
+
 		@PostMapping
 		Item create(@Valid @RequestBody NewItem item) {
 			return new Item(item.name(), 1, List.of(), null, null);
+		}
+
+		@PutMapping("/{id}")
+		Values replace(@PathVariable AccountId id, @RequestBody Values values) {
+			return new Values(id, values.phone(), values.district(), values.price());
 		}
 	}
 }

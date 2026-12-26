@@ -3,14 +3,18 @@ package com.weddingapp.shared.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.weddingapp.IntegrationTest;
+import com.weddingapp.shared.District;
 import com.weddingapp.shared.DomainException;
 import com.weddingapp.shared.DomainException.Kind;
+import com.weddingapp.shared.Money;
+import com.weddingapp.shared.PhoneNumber;
 import jakarta.servlet.Filter;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -57,6 +61,21 @@ class ProblemResponseTest {
 			.jsonPath("$.errors[?(@.field == 'address.city')].code").isEqualTo("SIZE");
 	}
 
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', value = {
+			"phone            | {\"phone\": \"077 123\"}",
+			"district         | {\"district\": \"KANDI\"}",
+			"district         | {\"district\": 3}", // not a position in the list
+			"district         | {\"district\": \"3\"}",
+			"prices[1]        | {\"prices\": [{\"amount\": \"1\", \"currency\": \"LKR\"}, {\"amount\": \"0.001\", \"currency\": \"LKR\"}]}",
+			"prices[0].amount | {\"prices\": [{\"amount\": \"many\", \"currency\": \"LKR\"}]}"})
+	void valueThatCannotBeReadIsNamed(String field, String json) {
+		expectProblem(post("/samples/values", json), 400, "VALIDATION_FAILED")
+			.jsonPath("$.errors.length()").isEqualTo(1)
+			.jsonPath("$.errors[0].field").isEqualTo(field)
+			.jsonPath("$.errors[0].code").isEqualTo("INVALID");
+	}
+
 	@Test
 	void invalidParameterIsNamed() {
 		expectProblem(get("/samples/list?limit=51"), 400, "VALIDATION_FAILED")
@@ -67,6 +86,8 @@ class ProblemResponseTest {
 	@Test
 	void unreadableRequests() {
 		expectProblem(post("{not json"), 400, "BAD_REQUEST");
+		expectProblem(post("{\"address\": {not json"), 400, "BAD_REQUEST");
+		expectProblem(post("[]"), 400, "BAD_REQUEST");
 		expectProblem(get("/samples/list?limit=many"), 400, "BAD_REQUEST");
 		expectProblem(get("/samples/list"), 400, "BAD_REQUEST");
 	}
@@ -130,7 +151,11 @@ class ProblemResponseTest {
 	}
 
 	private RestTestClient.ResponseSpec post(String json) {
-		return client.post().uri("/samples/body").contentType(MediaType.APPLICATION_JSON).body(json).exchange();
+		return post("/samples/body", json);
+	}
+
+	private RestTestClient.ResponseSpec post(String uri, String json) {
+		return client.post().uri(uri).contentType(MediaType.APPLICATION_JSON).body(json).exchange();
 	}
 
 	private RestTestClient.BodyContentSpec expectProblem(RestTestClient.ResponseSpec response, int status, String code) {
@@ -174,6 +199,9 @@ class ProblemResponseTest {
 		record Body(@NotBlank String name, @Valid Address address) {
 		}
 
+		record Values(PhoneNumber phone, District district, List<Money> prices) {
+		}
+
 		@GetMapping("/rule")
 		void rule(@RequestParam Kind kind) {
 			throw new DomainException(kind, "SAMPLE_RULE", Map.of("current", Map.of("version", 7)));
@@ -181,6 +209,10 @@ class ProblemResponseTest {
 
 		@PostMapping("/body")
 		void body(@Valid @RequestBody Body body) {
+		}
+
+		@PostMapping("/values")
+		void values(@RequestBody Values values) {
 		}
 
 		@GetMapping("/list")

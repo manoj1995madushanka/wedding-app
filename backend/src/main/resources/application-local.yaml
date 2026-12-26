@@ -1,0 +1,6 @@
+# Matches compose.yaml in the project root.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/wedding
+    username: wedding
+    password: wedding-local

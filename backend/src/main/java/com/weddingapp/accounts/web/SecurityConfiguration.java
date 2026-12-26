@@ -1,0 +1,40 @@
+package com.weddingapp.accounts.web;
+
+import jakarta.servlet.DispatcherType;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
+import org.springframework.security.config.annotation.web.configurers.LogoutConfigurer;
+import org.springframework.security.config.annotation.web.configurers.RequestCacheConfigurer;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.servlet.HandlerExceptionResolver;
+
+/**
+ * Closes every address unless it is listed here. Login itself arrives with docs/specs/01-accounts.md.
+ */
+@Configuration(proxyBeanMethods = false)
+class SecurityConfiguration {
+
+	/**
+	 * @param errors sends security failures through the same error format as every other failure
+	 */
+	@Bean
+	SecurityFilterChain securityFilterChain(HttpSecurity http,
+			@Qualifier("handlerExceptionResolver") HandlerExceptionResolver errors) {
+		return http
+			.authorizeHttpRequests(requests -> requests
+				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+				.requestMatchers("/actuator/health").permitAll()
+				.anyRequest().authenticated())
+			.csrf(CsrfConfigurer::spa)
+			.exceptionHandling(handling -> handling
+				.authenticationEntryPoint((request, response, ex) -> errors.resolveException(request, response, null, ex))
+				.accessDeniedHandler((request, response, ex) -> errors.resolveException(request, response, null, ex)))
+			// There is no login page to return to, and the default would open a session for every refused visitor.
+			.requestCache(RequestCacheConfigurer::disable)
+			.logout(LogoutConfigurer::disable)
+			.build();
+	}
+}

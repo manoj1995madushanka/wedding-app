@@ -1,0 +1,18 @@
+# The database comes from SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME and SPRING_DATASOURCE_PASSWORD.
+# The "local" profile sets them for a developer's machine.
+spring:
+  application:
+    name: wedding-app
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  modulith:
+    events:
+      jdbc:
+        schema: events
+      # Finished events are deleted, so personal data does not outlive the record it came from.
+      completion-mode: delete
+      republish-outstanding-events-on-restart: true

@@ -1,0 +1,206 @@
+# 00 Foundation
+
+Rules that every other spec relies on: architecture, code layout, API style, privacy and testing. Read this before building any feature.
+
+## 1. Architecture
+
+One Spring Boot application split into strict modules (a modular monolith), one PostgreSQL database, one React app. Each module is one DDD bounded context. This keeps domain boundaries without the cost of running many services.
+
+```mermaid
+flowchart TD
+  matrimony[matrimony<br/>find partner] -->|is this account paid?| membership[membership<br/>plans, payments]
+  matrimony -->|match two people| horoscope[horoscope<br/>porondam]
+  wedding[wedding<br/>shared budget] -->|listens for bookings| marketplace[marketplace<br/>vendors, enquiries]
+  matrimony --> base
+  membership --> base
+  horoscope --> base
+  wedding --> base
+  marketplace --> base
+  subgraph base[Used by every module]
+    accounts --> notification
+    media
+    shared
+  end
+```
+
+An arrow means "depends on". It covers both calling the other module's public interface and listening to its events. Arrows never form a circle, and the module test fails the build if they do. Three places need care:
+
+- `marketplace` needs the couple's wedding date but must not depend on `wedding`. It declares an interface `WeddingLookup`, and `wedding` implements it.
+- `horoscope` must not depend on `matrimony`. When a partner approves sharing, `matrimony` calls `HoroscopeApi.allowReview(matchReportId)`.
+- `notification` depends on nothing. Modules call `NotificationApi.notify(accountId, template, values)`. `accounts` keeps it informed of each person's phone, email and language.
+
+| Module | Owns | Spec |
+| --- | --- | --- |
+| `accounts` | Login, roles, consent records, data export and deletion | [01](01-accounts.md) |
+| `matrimony` | Partner profiles, search, access requests, reports | [02](02-find-partner.md) |
+| `membership` | Plans, orders, payments, membership periods | [03](03-membership.md) |
+| `horoscope` | Birth charts, porondam rules, match reports, astrologers | [04](04-horoscope.md) |
+| `wedding` | Weddings, budget items, payments, activity | [05](05-wedding-budget.md) |
+| `marketplace` | Vendors, listings, enquiries, quotes, bookings, reviews | [06](06-vendor-marketplace.md) to [10](10-music-providers.md) |
+| `notification` | In-app, email and SMS messages | This file, section 8 |
+| `media` | Private file storage and image processing | This file, section 7 |
+| `shared` | `Money`, `District`, typed ids, clock. No business rules | This file |
+
+## 2. Technology
+
+Versions were the newest stable releases on 26 December 2026. Pin exact versions when the project is created.
+
+| Part | Choice |
+| --- | --- |
+| Backend | Java 21, Spring Boot 4.2, Spring Modulith 2.2, Spring Security, Spring Data JPA, Maven |
+| Database | PostgreSQL 17 or newer, Flyway migrations |
+| Frontend | React 19, TypeScript, Vite, React Router, TanStack Query, Tailwind CSS, i18next |
+| Tests | JUnit, Testcontainers with real PostgreSQL, Vitest, Playwright |
+| Local setup | `docker compose up` starts PostgreSQL and a mail catcher |
+
+Do not add Redis, Kafka, Elasticsearch or a second service until a measured need appears.
+
+## 3. Code layout
+
+```
+wedding-app/
+  GLOSSARY.md
+  compose.yaml                   local PostgreSQL and mail catcher
+  docs/specs/  docs/adr/
+  backend/
+    src/main/java/com/weddingapp/
+      matrimony/
+        MatrimonyApi.java        public interface for other modules
+        events/                  public events
+        domain/                  aggregates, value objects, repository interfaces
+        application/             use cases, one class each, own the transaction
+        infrastructure/          JPA entities, repositories, outside services
+        web/                     controllers, request and response records
+      (accounts, membership, horoscope, wedding, marketplace, notification, media, shared)
+    src/main/resources/db/migration/
+  frontend/
+    src/features/matrimony/      screens, hooks and components per module
+    src/shared/  src/i18n/en/  src/i18n/si/
+```
+
+`com.weddingapp` is a placeholder until the product has a name.
+
+### Domain rules
+
+- `domain/` has no Spring, JPA or HTTP imports. Business rules live in aggregates, not in controllers or services.
+- Aggregates refer to each other by id only. One transaction changes one aggregate.
+- A module may use only another module's top-level interface and `events/` package. `ModuleStructureTest` calls `ApplicationModules.of(...).verify()` and fails the build on any breach.
+- Each module lists what it may use in its `package-info.java`. `"membership"` allows the top-level interface and `"membership :: *"` allows its `events/` package, which must be marked `@NamedInterface("events")`.
+- Each module has its own database schema, for example `matrimony.partner_profile`. No foreign keys or joins across schemas.
+- Events are saved in the same transaction with the Spring Modulith event registry and retried until handled. Handlers must be safe to run twice. Finished events are deleted.
+- Names in code follow [GLOSSARY.md](../../GLOSSARY.md). If a new concept appears, add it there first.
+
+## 4. API rules
+
+- Base path `/api/v1`. JSON. `camelCase` fields.
+- The OpenAPI document is generated from the backend, and the frontend's TypeScript types are generated from it.
+- Errors use `application/problem+json` with a stable `code`, for example `MEMBERSHIP_REQUIRED`. The frontend translates codes; the backend never sends text meant for the screen.
+- A business rule throws `DomainException` with a kind and its own code. The kind sets the HTTP status:
+
+  | Kind | Status |
+  | --- | --- |
+  | `INVALID` | 422 |
+  | `FORBIDDEN` | 403 |
+  | `NOT_FOUND` | 404 |
+  | `CONFLICT` | 409 |
+  | `TOO_MANY` | 429 |
+  | `UNAVAILABLE` | 503 |
+
+- Any other error uses its HTTP status name as the code, such as `NOT_FOUND` or `UNAUTHORIZED`. Two are more specific: `VALIDATION_FAILED` (400) with `errors: [{field, code}]`, and `CSRF_INVALID` (403).
+- Every address needs a login unless `SecurityConfiguration` in `accounts` opens it.
+- A resource the caller may not know about returns `404`, not `403`.
+- Lists use cursor paging: `?cursor=&limit=`, default 20, maximum 50.
+- Records that two people can edit carry `version`. Saving an old version returns `409` with code `VERSION_CONFLICT` and the current record.
+- `POST` calls that create payments, enquiries or access requests accept an `Idempotency-Key` header.
+- The server decides what each viewer may see. A hidden field is never sent and then hidden by the browser.
+
+## 5. Data rules
+
+| Kind | Rule |
+| --- | --- |
+| Ids | UUID version 7, created by the application |
+| Money | `Money(amount, currency)`, `NUMERIC(14,2)`, LKR only in version 1. Never `double` |
+| Moments | `timestamptz` in UTC, shown in Asia/Colombo |
+| Calendar dates | `date`, for wedding dates and birth dates |
+| Phone numbers | E.164, for example `+94771234567`. Accept `077 123 4567` as input |
+| Districts | Fixed list of Sri Lanka's 25 districts, with English and Sinhala names |
+| Countries | ISO 3166-1 alpha-2 code |
+
+Every table has `created_at`, `updated_at` and, for aggregates, `version`.
+
+## 6. Languages
+
+- English and Sinhala at launch. No text is written directly inside a component, and a test fails if a key exists in only one language.
+- Tamil must be addable by adding one translation folder. Do not assume two languages anywhere.
+- The chosen language is saved on the account and used for SMS and email too.
+- People type names and descriptions in any language. Store them as written and do not translate them.
+- Use a font with full Sinhala support, such as Noto Sans Sinhala, and check that long Sinhala words do not break buttons at 360 px width.
+
+## 7. Files and photos
+
+- All uploads are private. The browser receives a signed link that lasts five minutes.
+- `media` has a storage interface with two versions: local folder for development and S3-compatible storage for production.
+- Accept JPEG, PNG, WebP and HEIC up to 10 MB, and PDF for documents. Check the real file content, not the extension.
+- Remove all photo metadata on upload. Phone photos can contain the GPS position of someone's home.
+- Create three sizes (320, 960 and 1600 px wide).
+
+## 8. Notifications
+
+| Channel | Used for |
+| --- | --- |
+| In-app | Everything |
+| Email | Everything except one-time codes for phone verification; can be switched off per type |
+| SMS | One-time codes, candidate confirmation, new access requests (at most one SMS a day) |
+
+SMS costs money, so nothing else uses it. SMS and email never contain a partner's name, photo or religion. They say, for example, "You have a new request" with a link. The SMS sender is an interface; development prints messages to the log.
+
+## 9. Privacy and law
+
+Sri Lanka's Personal Data Protection Act No. 9 of 2022, as amended by Act No. 22 of 2025, shapes this product. A lawyer must confirm the final position. This is a developer's reading of the Act.
+
+| The Act says | So the platform must |
+| --- | --- |
+| Racial or ethnic origin and religious belief are "special categories" (definitions section). Caste is not named; we treat it the same way | Ask for separate, clear consent before saving these, and record it (Schedule II(a), Schedule III) |
+| Consent must be provable, and people must be told they can withdraw it (Schedule III) | Store who agreed, to which text version, when, and for what purpose |
+| People may withdraw consent (s.14) and ask for erasure after that (s.16) | Offer "download my data" and "delete my account" in settings |
+| Requests are answered within one month, extendable to three months in total (s.17 as amended) | Show an administrator queue with due dates |
+| Personal data breaches are reported to the Authority (s.23) | Keep an access log and a written breach procedure |
+| Extensive evaluation of special-category data needs an impact assessment first (s.24) | Complete one before partner search goes live |
+| A data protection officer is needed for large-scale special-category processing (s.20) | Ask the lawyer whether this applies |
+| Data may leave Sri Lanka only with safeguards or explicit consent (s.26 as amended) | Decide the hosting country before launch and tell people at sign-up |
+| Penalties reach Rs. 10 million for each failure to comply with a directive (s.38) | Treat this section as release-blocking |
+
+The 2025 amendment says the Act's remaining provisions start on dates set by the Minister. No confirmed start date was found, so build as if it applies now.
+
+Retention: deleted accounts are erased within 30 days, except payment records that tax law requires. Identity documents are deleted once checked.
+
+## 10. Security
+
+- Login uses a server-side session in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, with CSRF protection. No tokens in browser storage.
+- Every use case checks that the caller owns or may see the record. Each endpoint has a test where a different account tries it.
+- Contact details, birth time and birth place are encrypted in the database at column level.
+- Logs never contain phone numbers, one-time codes, birth details or free text.
+- Administrator logins need a second factor. Every administrator action on personal data is logged with a reason.
+- Partner pages are never shown to visitors without an account and carry `noindex`.
+
+## 11. Quality bar
+
+- Works at 360 px width and on slow mobile data. First screen under 200 KB of compressed JavaScript.
+- Meets WCAG 2.2 AA: keyboard use, visible focus, labels, contrast.
+- Search and list endpoints answer within 300 ms at the 95th percentile with 100,000 profiles.
+
+A feature is done when:
+
+1. Every acceptance criterion in its spec has an automated test named after the rule id, such as `PAR-12`.
+2. Module boundary, translation and "other account cannot access" tests pass.
+3. English and Sinhala screens are checked at 360 px and 1280 px.
+4. The spec is updated if behaviour changed while building.
+
+## 12. Build steps
+
+1. **Done.** Create the backend with the empty modules, the module test, Flyway, Docker Compose, and problem+json errors.
+2. Create the frontend with routing, both languages, API type generation, and a base layout.
+3. Add `shared` types: `Money`, `District`, phone number, ids.
+4. Add `media` with the local storage version, metadata removal and signed links.
+5. Add `notification` with in-app messages, the email sender and the log-only SMS sender. Also retry failed events on a schedule: so far they are retried only when the application restarts.
+6. Add a CI job that runs all tests on every push.

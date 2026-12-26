@@ -77,15 +77,15 @@ Public interface for other modules: `AccountsApi.findAccount(id)`, `hasConsent(i
 
 ## Build steps
 
-1. One-time codes with limits, then registration and login.
+1. One-time codes with limits, then registration and login. Codes go out through `NotificationApi.sendCode`, and registration calls `saveRecipient`.
 2. Sessions, devices and password reset.
-3. Consent records and the settings screen.
-4. Data download and deletion through the `AccountDeleted` event. Every later module must add its own handler and test.
+3. Consent records and the settings screen, with the switches for emails. Also the list of in-app messages with its calls and texts: `notification` already saves them ([section 8](00-foundation.md)).
+4. Data download and deletion through the `AccountDeleted` event. Every later module must add its own handler and test. `notification` cannot listen to `accounts`, so call `NotificationApi.forget`.
 5. Administrator role, second factor and the action log.
 
 ## Open questions
 
 | Question | Default until answered |
 | --- | --- |
-| Which SMS company? | Log-only sender in development; choose before testing with real people |
+| Which SMS company? | Log-only sender in development. The backend starts nowhere else without a real one, so choose before testing with real people |
 | Which country hosts the data? | Undecided; affects the `DATA_ABROAD` consent text |

@@ -26,6 +26,16 @@ _Avoid_: Subscription, package
 A **Membership** length offered at a set price, such as three months.
 _Avoid_: Package, tier
 
+### Messages
+
+**Notification**:
+A message from the platform to one **Account** about something that happened. The app always shows it, and some also go out by email or SMS.
+_Avoid_: Alert, push, news
+
+**Recipient**:
+The phone number, email address and language through which an **Account** gets **Notifications** outside the app.
+_Avoid_: Contact (see **Contact Details**)
+
 ### Find partner
 
 **Partner Profile**:

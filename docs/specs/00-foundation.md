@@ -91,7 +91,9 @@ wedding-app/
 - A module may use only another module's top-level interface and `events/` package. `ModuleStructureTest` calls `ApplicationModules.of(...).verify()` and fails the build on any breach.
 - Each module lists what it may use in its `package-info.java`. `"membership"` allows the top-level interface and `"membership :: *"` allows its `events/` package, which must be marked `@NamedInterface("events")`.
 - Each module has its own database schema, for example `matrimony.partner_profile`. No foreign keys or joins across schemas.
-- Events are saved in the same transaction with the Spring Modulith event registry and retried until handled. Handlers must be safe to run twice. Finished events are deleted.
+- Events are saved in the same transaction with the Spring Modulith event registry and retried until handled: after one minute, then after twice as long each time, up to an hour. Handlers must be safe to run twice. Finished events are deleted.
+- An event is saved as JSON, so it holds ids and never contact details or one-time codes.
+- A handler that calls an outside service must not keep a transaction open meanwhile. `SendOutsideTheApp` shows how.
 - Names in code follow [GLOSSARY.md](../../GLOSSARY.md). If a new concept appears, add it there first.
 
 ## 4. API rules
@@ -137,7 +139,7 @@ Every table has `created_at`, `updated_at` and, for aggregates, `version`.
 ## 6. Languages
 
 - English and Sinhala at launch. No text is written directly inside a component, and a test fails if a key exists in only one language.
-- Tamil must be addable by adding one translation folder. Do not assume two languages anywhere.
+- Tamil must be addable by adding one translation folder in the frontend and one in the backend, which has the texts of emails and SMS. Do not assume two languages anywhere.
 - The chosen language is saved on the account and used for SMS and email too.
 - People type names and descriptions in any language. Store them as written and do not translate them.
 - Use a font with full Sinhala support, such as Noto Sans Sinhala, and check that long Sinhala words do not break buttons at 360 px width.
@@ -153,6 +155,7 @@ Every table has `created_at`, `updated_at` and, for aggregates, `version`.
 - HEIC is read by the program `heif-convert` from libheif, which must be installed wherever the backend runs. It has had many security holes, so update it often.
 - Uploading takes two calls. `MediaApi.preparePhoto` is slow, so call it before the transaction. `MediaApi.save` belongs in the transaction that saves the id.
 - A module that deletes a record also calls `MediaApi.delete` for its files, because `media` does not know whose they are.
+- A crash while saving can leave content that `media.file` does not list. Every night at 3:00 Colombo time, such content older than one day is deleted.
 
 ## 8. Notifications
 
@@ -163,6 +166,16 @@ Every table has `created_at`, `updated_at` and, for aggregates, `version`.
 | SMS | One-time codes, candidate confirmation, new access requests (at most one SMS a day) |
 
 SMS costs money, so nothing else uses it. SMS and email never contain a partner's name, photo or religion. They say, for example, "You have a new request" with a link. The SMS sender is an interface; development prints messages to the log.
+
+- Each kind of message is a `Template`, which lists its channels. A new one needs an entry there, texts for email and SMS in `backend/src/main/resources/i18n`, and a text for the app in the frontend.
+- The `values` passed to `notify` are only for the app. Emails and SMS can contain nothing but fixed text, a link and a one-time code, so a name cannot slip in.
+- `values` hold ids, amounts and dates, never a name or anything else about another person. It would stay after that person's account is erased.
+- The daily SMS limit counts calendar days in Colombo time, for each account and template.
+- `notify` belongs in the caller's transaction. Email and SMS go out after it. If one fails, it is retried like any event for three days, and then only the app shows the message.
+- People without an account get an SMS through `sendCode` and `askCandidate`. These send at once and throw if that fails.
+- `accounts` calls `saveRecipient` when an account is created or its phone, email or language changes, and `forget` when it is erased. Only a confirmed email address may be saved.
+- In-app messages are saved, but nothing shows them yet, because that needs a login. The list and the switches for emails come with [accounts](01-accounts.md).
+- The log-only SMS sender exists only in the `local` profile, because logs may not contain phone numbers or codes. Without it the backend does not start, so the site cannot go live before an SMS company is connected.
 
 ## 9. Privacy and law
 
@@ -188,8 +201,8 @@ Retention: deleted accounts are erased within 30 days, except payment records th
 
 - Login uses a server-side session in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, with CSRF protection. No tokens in browser storage.
 - Every use case checks that the caller owns or may see the record. Each endpoint has a test where a different account tries it.
-- Contact details, birth time and birth place are encrypted in the database at column level.
-- Logs never contain phone numbers, one-time codes, birth details or free text.
+- Contact details, birth time and birth place are encrypted in the database at column level, with the `BytesEncryptor` bean from `shared` (AES-256-GCM). Its key is the setting `ENCRYPTION_KEY`. If the key is lost, so is the data.
+- Logs never contain phone numbers, email addresses, one-time codes, birth details or free text.
 - Administrator logins need a second factor. Every administrator action on personal data is logged with a reason.
 - Partner pages are never shown to visitors without an account and carry `noindex`.
 
@@ -212,5 +225,5 @@ A feature is done when:
 2. **Done.** Create the frontend with routing, both languages, API type generation, and a base layout.
 3. **Done.** Add `shared` types: `Money`, `District`, phone number, ids.
 4. **Done.** Add `media` with the local storage version, metadata removal and signed links. Also add the clock to `shared`: links that end after five minutes are the first thing that needs one.
-5. Add `notification` with in-app messages, the email sender and the log-only SMS sender. Also retry failed events on a schedule: so far they are retried only when the application restarts. On the same schedule, delete content in the file storage that `media.file` does not list: a crash while saving a file can leave some behind.
+5. **Done.** Add `notification` with in-app messages, the email sender and the log-only SMS sender. Also retry failed events on a schedule: before this step they were retried only when the application restarted. On the same schedule, delete content in the file storage that `media.file` does not list: a crash while saving a file can leave some behind.
 6. Add a CI job that runs all tests on every push.

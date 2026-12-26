@@ -22,6 +22,8 @@ cd backend
 
 To start it from an IDE, run `WeddingApplication` with the Spring profile `local`. Uploaded files go to a folder `local-files`, which git ignores.
 
+Emails go to the mail catcher. SMS are not sent: the backend prints each one in its log. This works only with the profile `local`, and there is no real SMS sender yet, so the backend does not start without that profile.
+
 ## Test the backend
 
 ```sh
@@ -29,7 +31,7 @@ cd backend
 ./mvnw test
 ```
 
-Docker must be running, because the tests start their own PostgreSQL. They do not touch your local data. The tests for iPhone photos need `heif-convert`.
+Docker must be running, because the tests start their own PostgreSQL and mail catcher. They do not touch your local data. The tests for iPhone photos need `heif-convert`.
 
 ## Run the frontend
 
@@ -66,4 +68,7 @@ If you forget, `./mvnw test` or `npm run check` fails. Every field counts as alw
 
 ## Add a language
 
-Copy `frontend/src/i18n/en` to a folder with the language code, such as `ta`, and translate the texts. Nothing else changes, and `npm test` lists any missing text.
+Copy these two folders to a folder with the language code, such as `ta`, and translate the texts. Nothing else changes, and the tests on each side list any missing text.
+
+- `frontend/src/i18n/en`: everything on the screen
+- `backend/src/main/resources/i18n/en`: emails and SMS

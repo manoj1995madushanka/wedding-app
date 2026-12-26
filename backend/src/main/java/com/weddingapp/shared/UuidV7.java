@@ -1,6 +1,7 @@
 package com.weddingapp.shared;
 
 import java.security.SecureRandom;
+import java.time.Instant;
 import java.util.UUID;
 
 /**
@@ -18,5 +19,13 @@ public final class UuidV7 {
 		long timeAndVersion = System.currentTimeMillis() << 16 | 0x7000 | RANDOM.nextInt(0x1000);
 		long variant = 0x8000_0000_0000_0000L | RANDOM.nextLong() >>> 2;
 		return new UUID(timeAndVersion, variant);
+	}
+
+	/** When the id was created. */
+	public static Instant timeOf(UUID id) {
+		if (id.version() != 7) {
+			throw new IllegalArgumentException("Not a version 7 UUID: " + id);
+		}
+		return Instant.ofEpochMilli(id.getMostSignificantBits() >>> 16);
 	}
 }

@@ -7,7 +7,10 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Stream;
 import org.springframework.util.FileSystemUtils;
 
 /** For development. Production needs a second version for S3-compatible storage. */
@@ -45,6 +48,28 @@ class LocalFolderStorage implements FileStorage {
 			FileSystemUtils.deleteRecursively(folderOf(file));
 		} catch (IOException ex) {
 			throw new UncheckedIOException(ex);
+		}
+	}
+
+	@Override
+	public List<FileId> list() {
+		if (!Files.isDirectory(folder)) {
+			return List.of(); // nothing was saved yet
+		}
+		try (Stream<Path> entries = Files.list(folder)) {
+			return entries.flatMap(entry -> idFrom(entry.getFileName().toString()).stream()).toList();
+		} catch (IOException ex) {
+			throw new UncheckedIOException(ex);
+		}
+	}
+
+	private static Optional<FileId> idFrom(String name) {
+		try {
+			UUID id = UUID.fromString(name);
+			// Java also reads short forms such as "1-1-1-1-1". We never write those.
+			return id.version() == 7 && id.toString().equals(name) ? Optional.of(new FileId(id)) : Optional.empty();
+		} catch (IllegalArgumentException ex) {
+			return Optional.empty();
 		}
 	}
 

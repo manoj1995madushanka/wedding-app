@@ -1,7 +1,9 @@
 package com.weddingapp.shared;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
+import java.time.Instant;
 import java.util.UUID;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -25,6 +27,19 @@ class UuidV7Test {
 		long time = Long.parseLong(id.toString().replace("-", "").substring(0, 12), 16);
 
 		assertThat(time).isBetween(before, after);
+	}
+
+	/** The example is from RFC 9562, appendix A.6. */
+	@Test
+	void tellsWhenAnIdWasCreated() {
+		UUID example = UUID.fromString("017f22e2-79b0-7cc3-98c4-dc0c0c07398f");
+
+		assertThat(UuidV7.timeOf(example)).isEqualTo(Instant.parse("2022-02-22T19:22:22Z"));
+	}
+
+	@Test
+	void otherIdsHaveNoTime() {
+		assertThatIllegalArgumentException().isThrownBy(() -> UuidV7.timeOf(UUID.randomUUID()));
 	}
 
 	@Test

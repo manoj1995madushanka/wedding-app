@@ -1,0 +1,13 @@
+{
+  "NEW_ACCESS_REQUEST": {
+    "subject": "You have a new request",
+    "email": "Somebody sent you a request on Wedding App. Log in to read and answer it:\n\n{{link}}\n\nYou can switch off these emails in your settings.",
+    "sms": "You have a new request on Wedding App: {{link}}"
+  },
+  "ONE_TIME_CODE": {
+    "sms": "Your Wedding App code is {{code}}. Never give it to anybody."
+  },
+  "CANDIDATE_CONFIRMATION": {
+    "sms": "Somebody made a profile for you on Wedding App. Agree or refuse: {{link}}"
+  }
+}

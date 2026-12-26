@@ -5,8 +5,13 @@ import com.weddingapp.media.domain.FileType;
 import com.weddingapp.media.domain.StoredFiles;
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.SqlArrayValue;
 import org.springframework.stereotype.Repository;
 
 /** Uses plain SQL, because a row is only added, read and removed. */
@@ -36,6 +41,17 @@ class JdbcStoredFiles implements StoredFiles {
 			.param("id", file.value())
 			.query(FileType.class)
 			.optional();
+	}
+
+	/** One array, because PostgreSQL allows only 65,535 parameters. */
+	@Override
+	public Set<FileId> listed(Collection<FileId> files) {
+		return jdbc.sql("SELECT id FROM media.file WHERE id = ANY(:ids)")
+			.param("ids", new SqlArrayValue("uuid", files.stream().map(FileId::value).toArray()))
+			.query(UUID.class)
+			.stream()
+			.map(FileId::new)
+			.collect(Collectors.toSet());
 	}
 
 	@Override

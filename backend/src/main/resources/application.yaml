@@ -1,6 +1,9 @@
 # The database comes from SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME and SPRING_DATASOURCE_PASSWORD.
 # Uploaded files need MEDIA_FOLDER, and MEDIA_LINK_KEY, a secret from "openssl rand -base64 32".
-# The "local" profile sets all of them for a developer's machine.
+# Contact details need ENCRYPTION_KEY, a secret made the same way. Without it nobody can read them again, so keep a copy.
+# Email needs SPRING_MAIL_HOST, SPRING_MAIL_PORT, SPRING_MAIL_USERNAME, SPRING_MAIL_PASSWORD and NOTIFICATION_EMAIL_FROM.
+# Links in messages need NOTIFICATION_SITE, the address of the website, such as https://example.com.
+# The "local" profile sets all of them for a developer's machine. It is also the only one with an SMS sender so far.
 spring:
   application:
     name: wedding-app
@@ -18,6 +21,16 @@ spring:
       ddl-auto: validate
     properties:
       hibernate.jdbc.time_zone: UTC
+  mail:
+    properties:
+      # By default a mail server that does not answer would block the sender forever.
+      "[mail.smtp.connectiontimeout]": 10000
+      "[mail.smtp.timeout]": 10000
+      "[mail.smtp.writetimeout]": 10000
+      # Never send an address or the password over an open connection.
+      "[mail.smtp.starttls.enable]": true
+      "[mail.smtp.starttls.required]": true
+      "[mail.smtp.ssl.checkserveridentity]": true
   servlet:
     multipart:
       # The media module checks the same limit. One upload is one file, plus a little for the rest of the form.
@@ -30,6 +43,21 @@ spring:
       # Finished events are deleted, so personal data does not outlive the record it came from.
       completion-mode: delete
       republish-outstanding-events-on-restart: true
+      # An event in one of these states for this long was forgotten, so it counts as failed and is tried again.
+      # No listener may need longer. EventRetries does the rest.
+      staleness:
+        published: 15m
+        processing: 15m
+        resubmitted: 15m
+management:
+  health:
+    mail:
+      # The site works without email, which is tried again later. So a broken mail server must not make it look down.
+      enabled: false
+logging:
+  level:
+    # Otherwise it reports every minute that there was nothing to do. Look for unfinished events in the database.
+    org.springframework.modulith.events.core.DefaultEventPublicationRegistry: warn
 server:
   tomcat:
     # Read a too large upload to its end, up to this size. Otherwise the browser reports a lost connection, not our error.

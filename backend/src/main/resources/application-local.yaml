@@ -4,6 +4,16 @@ spring:
     url: jdbc:postgresql://localhost:5432/wedding
     username: wedding
     password: wedding-local
+  mail:
+    host: localhost
+    port: 1025
+    properties:
+      "[mail.smtp.starttls.required]": false # the mail catcher has no encryption
+encryption:
+  key: b25seS1mb3ItYS1kZXZlbG9wZXJzLW1hY2hpbmUtMzI= # not a secret
 media:
   folder: local-files
   link-key: only-for-a-developers-machine-not-a-secret
+notification:
+  site: http://localhost:5173
+  email-from: no-reply@localhost

@@ -3,6 +3,7 @@ node_modules/
 dist/
 test-results/
 playwright-report/
+local-files/
 .env
 .env.*
 .idea/

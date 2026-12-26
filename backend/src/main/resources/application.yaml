@@ -1,5 +1,6 @@
 # The database comes from SPRING_DATASOURCE_URL, SPRING_DATASOURCE_USERNAME and SPRING_DATASOURCE_PASSWORD.
-# The "local" profile sets them for a developer's machine.
+# Uploaded files need MEDIA_FOLDER, and MEDIA_LINK_KEY, a secret from "openssl rand -base64 32".
+# The "local" profile sets all of them for a developer's machine.
 spring:
   application:
     name: wedding-app
@@ -17,6 +18,11 @@ spring:
       ddl-auto: validate
     properties:
       hibernate.jdbc.time_zone: UTC
+  servlet:
+    multipart:
+      # The media module checks the same limit. One upload is one file, plus a little for the rest of the form.
+      max-file-size: 10MB
+      max-request-size: 11MB
   modulith:
     events:
       jdbc:
@@ -24,3 +30,7 @@ spring:
       # Finished events are deleted, so personal data does not outlive the record it came from.
       completion-mode: delete
       republish-outstanding-events-on-restart: true
+server:
+  tomcat:
+    # Read a too large upload to its end, up to this size. Otherwise the browser reports a lost connection, not our error.
+    max-swallow-size: 50MB

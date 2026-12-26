@@ -111,8 +111,9 @@ wedding-app/
   | `TOO_MANY` | 429 |
   | `UNAVAILABLE` | 503 |
 
-- Any other error uses its HTTP status name as the code, such as `NOT_FOUND` or `UNAUTHORIZED`. Two are more specific: `VALIDATION_FAILED` (400) with `errors: [{field, code}]`, and `CSRF_INVALID` (403). A value in the body that does not fit its type, such as a phone number that does not exist, is a `VALIDATION_FAILED` with the code `INVALID` for that field.
+- Any other error uses its HTTP status name as the code, such as `NOT_FOUND` or `UNAUTHORIZED`. Three are more specific: `VALIDATION_FAILED` (400) with `errors: [{field, code}]`, `CSRF_INVALID` (403), and `FILE_TOO_LARGE` (413). A value in the body that does not fit its type, such as a phone number that does not exist, is a `VALIDATION_FAILED` with the code `INVALID` for that field.
 - Every address needs a login unless `SecurityConfiguration` in `accounts` opens it.
+- Rules about time ask the `Clock` bean from `shared`, never the system time, so that tests can move it.
 - A resource the caller may not know about returns `404`, not `403`.
 - Lists use cursor paging: `?cursor=&limit=`, default 20, maximum 50.
 - Records that two people can edit carry `version`. Saving an old version returns `409` with code `VERSION_CONFLICT` and the current record.
@@ -144,10 +145,14 @@ Every table has `created_at`, `updated_at` and, for aggregates, `version`.
 ## 7. Files and photos
 
 - All uploads are private. The browser receives a signed link that lasts five minutes.
-- `media` has a storage interface with two versions: local folder for development and S3-compatible storage for production.
-- Accept JPEG, PNG, WebP and HEIC up to 10 MB, and PDF for documents. Check the real file content, not the extension.
-- Remove all photo metadata on upload. Phone photos can contain the GPS position of someone's home.
-- Create three sizes (320, 960 and 1600 px wide).
+- The link itself is the permission. Opening it needs no login, because visitors may see vendors' photos ([VEN-9](06-vendor-marketplace.md)). The module that owns a file checks who may see it, then calls `MediaApi.link`.
+- `media` has a storage interface with two versions: local folder for development and S3-compatible storage for production. The S3 version is not built yet, and the site cannot go live without it.
+- Accept JPEG, PNG, WebP and HEIC up to 10 MB and 65 million pixels, and PDF for documents. Check the real file content, not the extension.
+- Remove all photo metadata on upload. Phone photos can contain the GPS position of someone's home. A PDF is kept as it is, with its metadata.
+- Create three sizes (320, 960 and 1600 px wide), always as JPEG. A narrower photo is not enlarged. The original is not kept.
+- HEIC is read by the program `heif-convert` from libheif, which must be installed wherever the backend runs. It has had many security holes, so update it often.
+- Uploading takes two calls. `MediaApi.preparePhoto` is slow, so call it before the transaction. `MediaApi.save` belongs in the transaction that saves the id.
+- A module that deletes a record also calls `MediaApi.delete` for its files, because `media` does not know whose they are.
 
 ## 8. Notifications
 
@@ -206,6 +211,6 @@ A feature is done when:
 1. **Done.** Create the backend with the empty modules, the module test, Flyway, Docker Compose, and problem+json errors.
 2. **Done.** Create the frontend with routing, both languages, API type generation, and a base layout.
 3. **Done.** Add `shared` types: `Money`, `District`, phone number, ids.
-4. Add `media` with the local storage version, metadata removal and signed links. Also add the clock to `shared`: links that end after five minutes are the first thing that needs one.
-5. Add `notification` with in-app messages, the email sender and the log-only SMS sender. Also retry failed events on a schedule: so far they are retried only when the application restarts.
+4. **Done.** Add `media` with the local storage version, metadata removal and signed links. Also add the clock to `shared`: links that end after five minutes are the first thing that needs one.
+5. Add `notification` with in-app messages, the email sender and the log-only SMS sender. Also retry failed events on a schedule: so far they are retried only when the application restarts. On the same schedule, delete content in the file storage that `media.file` does not list: a crash while saving a file can leave some behind.
 6. Add a CI job that runs all tests on every push.

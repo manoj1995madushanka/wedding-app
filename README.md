@@ -7,7 +7,12 @@ One website for a Sri Lankan wedding: find a partner, match horoscopes, plan the
 
 ## Run the backend
 
-You need Java 21 and Docker.
+You need Java 21, Docker, and `heif-convert`, which reads photos from iPhones:
+
+```sh
+brew install libheif               # on a Mac
+sudo apt install libheif-examples  # on Debian or Ubuntu
+```
 
 ```sh
 docker compose up -d        # PostgreSQL, and a mail catcher at http://localhost:8025
@@ -15,7 +20,7 @@ cd backend
 ./mvnw spring-boot:run      # http://localhost:8080/actuator/health
 ```
 
-To start it from an IDE, run `WeddingApplication` with the Spring profile `local`.
+To start it from an IDE, run `WeddingApplication` with the Spring profile `local`. Uploaded files go to a folder `local-files`, which git ignores.
 
 ## Test the backend
 
@@ -24,7 +29,7 @@ cd backend
 ./mvnw test
 ```
 
-Docker must be running, because the tests start their own PostgreSQL. They do not touch your local data.
+Docker must be running, because the tests start their own PostgreSQL. They do not touch your local data. The tests for iPhone photos need `heif-convert`.
 
 ## Run the frontend
 

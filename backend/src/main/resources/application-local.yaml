@@ -4,3 +4,6 @@ spring:
     url: jdbc:postgresql://localhost:5432/wedding
     username: wedding
     password: wedding-local
+media:
+  folder: local-files
+  link-key: only-for-a-developers-machine-not-a-secret

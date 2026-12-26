@@ -4,6 +4,7 @@ import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
 import org.springframework.security.config.annotation.web.configurers.LogoutConfigurer;
@@ -27,6 +28,8 @@ class SecurityConfiguration {
 			.authorizeHttpRequests(requests -> requests
 				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 				.requestMatchers("/actuator/health").permitAll()
+				// The signature in the link is the permission. Visitors may see vendors' photos too.
+				.requestMatchers(HttpMethod.GET, "/api/v1/files/{id}/{size}").permitAll()
 				.anyRequest().authenticated())
 			.csrf(CsrfConfigurer::spa)
 			.exceptionHandling(handling -> handling

@@ -12,7 +12,8 @@ import org.springframework.context.annotation.Import;
 /** Starts the whole application on a free port with a real database. */
 @Target(ElementType.TYPE)
 @Retention(RetentionPolicy.RUNTIME)
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT,
+		properties = {"media.folder=target/test-files", "media.link-key=only-for-tests-only-for-tests-only"})
 @AutoConfigureRestTestClient
 @Import(TestDatabase.class)
 public @interface IntegrationTest {

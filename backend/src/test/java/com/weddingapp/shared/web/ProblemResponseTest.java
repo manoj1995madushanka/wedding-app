@@ -14,6 +14,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,8 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.access.AccessDeniedException;
@@ -32,12 +35,14 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.CsrfConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 /** Every error is {@code application/problem+json} with a stable code (docs/specs/00-foundation.md, section 4). */
 @IntegrationTest
@@ -90,6 +95,18 @@ class ProblemResponseTest {
 		expectProblem(post("[]"), 400, "BAD_REQUEST");
 		expectProblem(get("/samples/list?limit=many"), 400, "BAD_REQUEST");
 		expectProblem(get("/samples/list"), 400, "BAD_REQUEST");
+	}
+
+	/** The browser must get this answer, even when the server stops reading long before the end of the file. */
+	@ParameterizedTest // 00-foundation.md, section 7: up to 10 MB
+	@CsvSource({"10485761", "31457280"})
+	void tooLargeUploadIsRefused(int bytes) {
+		expectProblem(upload(bytes), 413, "FILE_TOO_LARGE");
+	}
+
+	@Test
+	void uploadOfTenMegabytesArrives() {
+		upload(10 * 1024 * 1024).expectStatus().isOk().expectBody(Integer.class).isEqualTo(10 * 1024 * 1024);
 	}
 
 	@Test
@@ -158,6 +175,17 @@ class ProblemResponseTest {
 		return client.post().uri(uri).contentType(MediaType.APPLICATION_JSON).body(json).exchange();
 	}
 
+	private RestTestClient.ResponseSpec upload(int bytes) {
+		Resource file = new ByteArrayResource(new byte[bytes]) {
+			@Override
+			public String getFilename() {
+				return "photo.jpg";
+			}
+		};
+		return client.post().uri("/samples/upload").contentType(MediaType.MULTIPART_FORM_DATA)
+			.body(new LinkedMultiValueMap<>(Map.of("file", List.of(file)))).exchange();
+	}
+
 	private RestTestClient.BodyContentSpec expectProblem(RestTestClient.ResponseSpec response, int status, String code) {
 		return response.expectStatus().isEqualTo(status)
 			.expectHeader().contentType(MediaType.APPLICATION_PROBLEM_JSON)
@@ -213,6 +241,11 @@ class ProblemResponseTest {
 
 		@PostMapping("/values")
 		void values(@RequestBody Values values) {
+		}
+
+		@PostMapping("/upload")
+		int upload(@RequestParam MultipartFile file) throws IOException {
+			return file.getBytes().length;
 		}
 
 		@GetMapping("/list")

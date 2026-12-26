@@ -6,5 +6,10 @@
   "NOT_FOUND": "We could not find what you were looking for.",
   "VALIDATION_FAILED": "Some details are missing or not correct.",
   "CSRF_INVALID": "This page is out of date. Reload it and try again.",
-  "TOO_MANY_REQUESTS": "Too many attempts. Wait a little and try again."
+  "TOO_MANY_REQUESTS": "Too many attempts. Wait a little and try again.",
+  "FILE_TOO_LARGE": "This file is too large. Choose one of up to 10 MB.",
+  "FILE_TYPE_NOT_ACCEPTED": "We cannot use this type of file. Photos can be JPEG, PNG, WebP or HEIC, and documents can also be PDF.",
+  "PHOTO_TOO_LARGE": "This photo has too many pixels. Choose a smaller version.",
+  "PHOTO_NOT_READABLE": "We could not read this photo. Choose another one.",
+  "LINK_NOT_VALID": "This link no longer works. Reload the page and try again."
 }

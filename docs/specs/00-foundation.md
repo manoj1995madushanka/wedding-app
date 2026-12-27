@@ -61,6 +61,7 @@ Do not add Redis, Kafka, Elasticsearch or a second service until a measured need
 wedding-app/
   GLOSSARY.md
   compose.yaml                   local PostgreSQL and mail catcher
+  .github/workflows/tests.yml    runs all tests on GitHub after every push
   docs/specs/  docs/adr/
   backend/
     src/main/java/com/weddingapp/
@@ -152,7 +153,7 @@ Every table has `created_at`, `updated_at` and, for aggregates, `version`.
 - Accept JPEG, PNG, WebP and HEIC up to 10 MB and 65 million pixels, and PDF for documents. Check the real file content, not the extension.
 - Remove all photo metadata on upload. Phone photos can contain the GPS position of someone's home. A PDF is kept as it is, with its metadata.
 - Create three sizes (320, 960 and 1600 px wide), always as JPEG. A narrower photo is not enlarged. The original is not kept.
-- HEIC is read by the program `heif-convert` from libheif, which must be installed wherever the backend runs. It has had many security holes, so update it often.
+- HEIC is read by the program `heif-convert` from libheif, which must be installed wherever the backend runs. On Debian and Ubuntu the part that reads iPhone photos is a separate package, see the [README](../../README.md). It has had many security holes, so update it often.
 - Uploading takes two calls. `MediaApi.preparePhoto` is slow, so call it before the transaction. `MediaApi.save` belongs in the transaction that saves the id.
 - A module that deletes a record also calls `MediaApi.delete` for its files, because `media` does not know whose they are.
 - A crash while saving can leave content that `media.file` does not list. Every night at 3:00 Colombo time, such content older than one day is deleted.
@@ -226,4 +227,4 @@ A feature is done when:
 3. **Done.** Add `shared` types: `Money`, `District`, phone number, ids.
 4. **Done.** Add `media` with the local storage version, metadata removal and signed links. Also add the clock to `shared`: links that end after five minutes are the first thing that needs one.
 5. **Done.** Add `notification` with in-app messages, the email sender and the log-only SMS sender. Also retry failed events on a schedule: before this step they were retried only when the application restarted. On the same schedule, delete content in the file storage that `media.file` does not list: a crash while saving a file can leave some behind.
-6. Add a CI job that runs all tests on every push.
+6. **Done.** Add a CI job that runs all tests on every push. It is a GitHub Actions workflow, `.github/workflows/tests.yml`.

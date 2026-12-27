@@ -1,0 +1,50 @@
+# 00-foundation.md, section 12, step 6. The commands are the ones in README.md.
+name: Tests
+
+on: push
+
+permissions:
+  contents: read
+
+# The long codes are exact versions of GitHub's own actions. A version number like v7 can later point to other code.
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21.0.13
+          cache: maven
+      # No exact version: Ubuntu offers only the newest one, with the latest security fixes.
+      - name: Install heif-convert
+        run: sudo apt-get update && sudo apt-get install -y libheif-examples libheif-plugin-libde265
+      - run: ./mvnw --batch-mode --no-transfer-progress test
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium-headless-shell
+      - run: npm run check

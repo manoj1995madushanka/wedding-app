@@ -10,9 +10,11 @@ One website for a Sri Lankan wedding: find a partner, match horoscopes, plan the
 You need Java 21, Docker, and `heif-convert`, which reads photos from iPhones:
 
 ```sh
-brew install libheif               # on a Mac
-sudo apt install libheif-examples  # on Debian or Ubuntu
+brew install libheif                                        # on a Mac
+sudo apt install libheif-examples libheif-plugin-libde265   # on Debian or Ubuntu
 ```
+
+Without the second package on Debian or Ubuntu, `heif-convert` starts but cannot read photos from iPhones.
 
 ```sh
 docker compose up -d        # PostgreSQL, and a mail catcher at http://localhost:8025
@@ -54,6 +56,14 @@ npm run check
 ```
 
 `check` runs everything: API types, code rules, types, `npm test`, and `npm run test:e2e` in a real browser at 360 and 1280 px.
+
+## See the tests on GitHub
+
+GitHub runs all tests of both sides after every push, on any branch. The results are at
+[Actions](https://github.com/manoj1995madushanka/wedding-app/actions): a green tick means that everything passed, a red cross
+that something failed. Click a run, then `Backend` or `Frontend`, to read why.
+
+[tests.yml](.github/workflows/tests.yml) says what runs, and with which exact versions of Java and Node.
 
 ## Change the API
 

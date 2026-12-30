@@ -7,12 +7,15 @@ import { NotFoundPage } from './NotFoundPage.tsx'
 export const routes: RouteObject[] = [
   {
     Component: Layout,
+    HydrateFallback: () => null, // for the moment in which the first page is downloaded
     children: [
       {
         ErrorBoundary: ErrorPage,
         // Features add their pages here with `lazy`, so a visitor downloads only the pages they open.
         children: [
           { index: true, Component: HomePage },
+          { path: 'sign-up', lazy: async () => ({ Component: (await import('../features/accounts/SignUpPage.tsx')).SignUpPage }) },
+          { path: 'log-in', lazy: async () => ({ Component: (await import('../features/accounts/LogInPage.tsx')).LogInPage }) },
           { path: '*', Component: NotFoundPage },
         ],
       },

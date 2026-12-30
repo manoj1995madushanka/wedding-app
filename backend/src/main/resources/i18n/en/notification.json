@@ -7,6 +7,9 @@
   "ONE_TIME_CODE": {
     "sms": "Your Wedding App code is {{code}}. Never give it to anybody."
   },
+  "ALREADY_REGISTERED": {
+    "sms": "You already have an account on Wedding App with this number. Log in: {{link}}"
+  },
   "CANDIDATE_CONFIRMATION": {
     "sms": "Somebody made a profile for you on Wedding App. Agree or refuse: {{link}}"
   }

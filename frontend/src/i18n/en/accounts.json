@@ -1,0 +1,49 @@
+{
+  "menu": {
+    "signUp": "Sign up",
+    "logIn": "Log in",
+    "logOut": "Log out"
+  },
+  "welcome": "Welcome, {{name}}",
+  "signUp": {
+    "title": "Create your account",
+    "step": "Step {{current}} of {{total}}",
+    "sendCode": "Send code",
+    "codeSent": "We sent an SMS to {{phone}}. The code works for 5 minutes.",
+    "checkCode": "Continue",
+    "newCode": "Send a new code",
+    "newCodeSent": "We sent another SMS. Only the newest code works.",
+    "otherNumber": "Use another number",
+    "messageLanguage": "Language for SMS and emails",
+    "adult": "I am 18 or older",
+    "create": "Create account",
+    "haveAccount": "Do you already have an account?"
+  },
+  "logIn": {
+    "title": "Log in",
+    "noAccount": "Do you not have an account yet?"
+  },
+  "phone": {
+    "label": "Your mobile number",
+    "hint": "We send a code to this number by SMS. If it is not from Sri Lanka, start with + and the country code.",
+    "invalid": "Enter a mobile number, such as 077 123 4567 or +44 7400 123456."
+  },
+  "code": {
+    "label": "Code from the SMS",
+    "invalid": "Enter the 6 digits from the SMS."
+  },
+  "name": {
+    "label": "Your name",
+    "invalid": "Enter your name, with at most 100 letters."
+  },
+  "password": {
+    "label": "Password",
+    "hint": "At least 10 characters.",
+    "invalid": "Choose a password with 10 to 200 characters.",
+    "missing": "Enter your password.",
+    "show": "Show password"
+  },
+  "adult": {
+    "invalid": "You must be 18 or older to have an account. Tick the box to confirm it."
+  }
+}

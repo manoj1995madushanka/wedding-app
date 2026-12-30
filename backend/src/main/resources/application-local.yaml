@@ -9,6 +9,11 @@ spring:
     port: 1025
     properties:
       "[mail.smtp.starttls.required]": false # the mail catcher has no encryption
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false # Safari does not keep secure cookies from http://localhost
 encryption:
   key: b25seS1mb3ItYS1kZXZlbG9wZXJzLW1hY2hpbmUtMzI= # not a secret
 media:

@@ -18,6 +18,7 @@
 	<properties>
 		<java.version>21</java.version>
 		<spring-modulith.version>2.2.0</spring-modulith.version>
+		<bouncycastle.version>1.87</bouncycastle.version>
 		<libphonenumber.version>9.0.46</libphonenumber.version>
 		<metadata-extractor.version>2.22.0</metadata-extractor.version>
 		<springdoc.version>3.3.1</springdoc.version>
@@ -83,6 +84,12 @@
 			<groupId>com.googlecode.libphonenumber</groupId>
 			<artifactId>libphonenumber</artifactId>
 			<version>${libphonenumber.version}</version>
+		</dependency>
+		<!-- Spring Security needs it to hash passwords with Argon2. -->
+		<dependency>
+			<groupId>org.bouncycastle</groupId>
+			<artifactId>bcprov-jdk18on</artifactId>
+			<version>${bouncycastle.version}</version>
 		</dependency>
 		<!-- Java reads no WebP, and refuses some JPEG files that other programs open. These add to its ImageIO. -->
 		<dependency>

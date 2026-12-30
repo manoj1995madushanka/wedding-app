@@ -12,9 +12,7 @@ import org.springframework.security.config.annotation.web.configurers.RequestCac
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
-/**
- * Closes every address unless it is listed here. Login itself arrives with docs/specs/01-accounts.md.
- */
+/** Closes every address unless it is listed here. {@link LoginSession} starts and ends a login. */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
 
@@ -30,6 +28,8 @@ class SecurityConfiguration {
 				.requestMatchers("/actuator/health").permitAll()
 				// The signature in the link is the permission. Visitors may see vendors' photos too.
 				.requestMatchers(HttpMethod.GET, "/api/v1/files/{id}/{size}").permitAll()
+				.requestMatchers(HttpMethod.POST, "/api/v1/auth/codes", "/api/v1/auth/codes/check", "/api/v1/auth/register",
+						"/api/v1/auth/login", "/api/v1/auth/logout").permitAll()
 				.anyRequest().authenticated())
 			.csrf(CsrfConfigurer::spa)
 			.exceptionHandling(handling -> handling

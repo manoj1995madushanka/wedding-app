@@ -12,6 +12,7 @@
   --color-ink: #241a20;
   --color-ink-soft: #5b4d55;
   --color-line: #e4d9df;
+  --color-error: #b3261e;
 }
 
 @layer base {

@@ -22,6 +22,9 @@ public interface NotificationApi {
 	 */
 	void notify(AccountId account, Template template, Map<String, String> values);
 
+	/** Whether emails and SMS exist in this language. */
+	boolean speaks(Locale language);
+
 	/**
 	 * Sends a one-time code to somebody who may not have an account yet.
 	 *
@@ -30,6 +33,12 @@ public interface NotificationApi {
 	 * saved.
 	 */
 	void sendCode(PhoneNumber phone, String code, Locale language);
+
+	/**
+	 * Tells the owner of a phone number that it already has an account. Takes the place of a code when somebody signs up
+	 * with it again. Waits and throws like {@link #sendCode}.
+	 */
+	void sendAlreadyRegistered(PhoneNumber phone, Locale language);
 
 	/**
 	 * Asks a Candidate, who may not have an account, to agree to their Partner Profile. Waits and throws like

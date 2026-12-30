@@ -1,35 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
-import AxeBuilder from '@axe-core/playwright'
-import { expect, type Page, test } from '@playwright/test'
-
-const folder = new URL('../src/i18n/', import.meta.url)
-const languages = readdirSync(folder, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map(({ name: code }) => ({ code, texts: JSON.parse(readFileSync(new URL(`${code}/common.json`, folder), 'utf8')) }))
+import { expect } from '@playwright/test'
+import { brokenControls, expectFitsAndIsAccessible, languages, pageIsWiderThanScreen, test } from './page.ts'
 
 const LONG_WORD = 'විශ්වවිද්‍යාලයාධිපතිවරුන්ගේසම්බන්ධීකරණකාර්යාලයාධිකාරීවරුන්ගේ'
-
-/** The names of buttons and links whose text is cut off, or that leave the screen. */
-function brokenControls(page: Page) {
-  return page.locator('main, header').locator('a, button').evaluateAll((controls) =>
-    controls
-      .filter((control) => {
-        const { left, right } = control.getBoundingClientRect()
-        return (
-          control.scrollWidth > control.clientWidth ||
-          control.scrollHeight > control.clientHeight ||
-          left < 0 ||
-          right > document.documentElement.clientWidth
-        )
-      })
-      .map((control) => control.textContent),
-  )
-}
-
-function pageIsWiderThanScreen(page: Page) {
-  return page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
-}
 
 for (const { code, texts } of languages) {
   test.describe(`in ${code}`, () => {
@@ -43,14 +16,7 @@ for (const { code, texts } of languages) {
         await page.goto(address)
         await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
         await expect(page.locator('html')).toHaveAttribute('lang', code)
-        await page.evaluate(() => document.fonts.ready)
-
-        expect(await pageIsWiderThanScreen(page)).toBe(false)
-        expect(await brokenControls(page)).toEqual([])
-        const { violations } = await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-          .analyze()
-        expect(violations).toEqual([])
+        await expectFitsAndIsAccessible(page)
       })
     }
   })
@@ -79,7 +45,11 @@ test('everything works with the keyboard', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(page.getByRole('main')).toBeFocused()
 
-  // Backwards through the language buttons, however many there are.
+  // Backwards through the links for visitors, then the language buttons, however many there are.
+  for (const address of ['/sign-up', '/log-in']) {
+    await page.keyboard.press('Shift+Tab')
+    await expect(page.locator(`header a[href="${address}"]`)).toBeFocused()
+  }
   const sinhala = page.getByRole('button', { name: 'සිංහල' })
   for (const { code } of languages.toReversed()) {
     await page.keyboard.press('Shift+Tab')

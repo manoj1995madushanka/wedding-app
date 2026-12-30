@@ -164,7 +164,7 @@ Every table has `created_at`, `updated_at` and, for aggregates, `version`.
 | --- | --- |
 | In-app | Everything |
 | Email | Everything except one-time codes for phone verification; can be switched off per type |
-| SMS | One-time codes, candidate confirmation, new access requests (at most one SMS a day) |
+| SMS | One-time codes, candidate confirmation, new access requests (at most one SMS a day). Somebody who signs up with a number that already has an account gets an SMS that says so in place of a code |
 
 SMS costs money, so nothing else uses it. SMS and email never contain a partner's name, photo or religion. They say, for example, "You have a new request" with a link. The SMS sender is an interface; development prints messages to the log.
 
@@ -173,7 +173,7 @@ SMS costs money, so nothing else uses it. SMS and email never contain a partner'
 - `values` hold ids, amounts and dates, never a name or anything else about another person. It would stay after that person's account is erased.
 - The daily SMS limit counts calendar days in Colombo time, for each account and template.
 - `notify` belongs in the caller's transaction. Email and SMS go out after it. If one fails, it is retried like any event for three days, and then only the app shows the message.
-- People without an account get an SMS through `sendCode` and `askCandidate`. These send at once and throw if that fails.
+- `sendCode`, `sendAlreadyRegistered` and `askCandidate` send an SMS to a phone number, not to an account. They send at once and throw if that fails.
 - `accounts` calls `saveRecipient` when an account is created or its phone, email or language changes, and `forget` when it is erased. Only a confirmed email address may be saved.
 - In-app messages are saved, but nothing shows them yet, because that needs a login. The list and the switches for emails come with [accounts](01-accounts.md).
 - The log-only SMS sender exists only in the `local` profile, because logs may not contain phone numbers or codes. Without it the backend does not start, so the site cannot go live before an SMS company is connected.
@@ -200,9 +200,11 @@ Retention: deleted accounts are erased within 30 days, except payment records th
 
 ## 10. Security
 
-- Login uses a server-side session in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, with CSRF protection. No tokens in browser storage.
+- Login uses a server-side session in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie, with CSRF protection. No tokens in browser storage. A controller gets the account that is logged in with `@AuthenticationPrincipal AccountId`.
+- Passwords are saved as Argon2id hashes.
+- Some limits count network addresses. If the backend runs behind another server, such as a load balancer, set `server.forward-headers-strategy`. Otherwise all visitors seem to have the same address and share one limit.
 - Every use case checks that the caller owns or may see the record. Each endpoint has a test where a different account tries it.
-- Contact details, birth time and birth place are encrypted in the database at column level, with the `BytesEncryptor` bean from `shared` (AES-256-GCM). Its key is the setting `ENCRYPTION_KEY`. If the key is lost, so is the data.
+- Contact details, birth time and birth place are encrypted in the database at column level, with the `BytesEncryptor` bean from `shared` (AES-256-GCM). Its key is the setting `ENCRYPTION_KEY`. If the key is lost, so is the data. To find a row by such a value, save the hash from the `KeyedHash` bean in a second column.
 - Logs never contain phone numbers, email addresses, one-time codes, birth details or free text.
 - Administrator logins need a second factor. Every administrator action on personal data is logged with a reason.
 - Partner pages are never shown to visitors without an account and carry `noindex`.

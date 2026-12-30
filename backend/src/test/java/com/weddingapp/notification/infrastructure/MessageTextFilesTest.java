@@ -66,7 +66,8 @@ class MessageTextFilesTest {
 	@Test
 	void onlyTheseMessagesUseSms() {
 		assertThat(languages.get("en").keySet()).filteredOn(place -> place.endsWith(".sms"))
-			.containsExactlyInAnyOrder("NEW_ACCESS_REQUEST.sms", "ONE_TIME_CODE.sms", "CANDIDATE_CONFIRMATION.sms");
+			.containsExactlyInAnyOrder("NEW_ACCESS_REQUEST.sms", "ONE_TIME_CODE.sms", "ALREADY_REGISTERED.sms",
+					"CANDIDATE_CONFIRMATION.sms");
 	}
 
 	private static Map<String, Set<String>> placeholders(Map<String, String> texts) {

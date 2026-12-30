@@ -59,6 +59,12 @@ logging:
     # Otherwise it reports every minute that there was nothing to do. Look for unfinished events in the database.
     org.springframework.modulith.events.core.DefaultEventPublicationRegistry: warn
 server:
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        secure: true
+        same-site: lax
   tomcat:
     # Read a too large upload to its end, up to this size. Otherwise the browser reports a lost connection, not our error.
     max-swallow-size: 50MB

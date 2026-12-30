@@ -42,6 +42,10 @@ public final class MessageTexts {
 		return text("ONE_TIME_CODE", "sms", language).replace("{{code}}", code);
 	}
 
+	public String alreadyRegisteredSms(Locale language) {
+		return withLink(text("ALREADY_REGISTERED", "sms", language), "/log-in");
+	}
+
 	public String candidateSms(String path, Locale language) {
 		return withLink(text("CANDIDATE_CONFIRMATION", "sms", language), path);
 	}

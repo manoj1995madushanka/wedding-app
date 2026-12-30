@@ -45,7 +45,13 @@ npm ci
 npm run dev                 # http://localhost:5173
 ```
 
-It works without the backend for now, because no page needs data yet. Calls to `/api` go to the backend at port 8080.
+The pages open without the backend, but signing up and logging in need it. Calls to `/api` go to the backend at port 8080.
+
+To sign up, enter any phone number that could exist, such as 077 123 4567. No SMS is sent. The backend prints the code in its log:
+
+```
+SMS to +94771234567: Your Wedding App code is 123456. Never give it to anybody.
+```
 
 ## Test the frontend
 

@@ -51,8 +51,18 @@ class Notifications implements NotificationApi {
 	}
 
 	@Override
+	public boolean speaks(Locale language) {
+		return texts.exist(language);
+	}
+
+	@Override
 	public void sendCode(PhoneNumber phone, String code, Locale language) {
 		sms.send(phone, texts.codeSms(code, language));
+	}
+
+	@Override
+	public void sendAlreadyRegistered(PhoneNumber phone, Locale language) {
+		sms.send(phone, texts.alreadyRegisteredSms(language));
 	}
 
 	@Override

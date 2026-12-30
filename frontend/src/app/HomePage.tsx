@@ -1,10 +1,12 @@
 import { useTranslation } from 'react-i18next'
-import { Page } from './Page.tsx'
+import { useMe } from '../features/accounts/useMe.ts'
+import { Page } from '../shared/ui/Page.tsx'
 
 export function HomePage() {
-  const { t } = useTranslation()
+  const { t } = useTranslation(['common', 'accounts'])
+  const { data: me } = useMe()
   return (
-    <Page title={t('home.title')}>
+    <Page title={me ? t('accounts:welcome', { name: me.displayName }) : t('home.title')}>
       <p>{t('home.text')}</p>
       <p>{t('home.notReady')}</p>
     </Page>

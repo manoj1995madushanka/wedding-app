@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { buttonClass } from '../shared/ui/button.ts'
-import { Page } from './Page.tsx'
+import { Page } from '../shared/ui/Page.tsx'
 
 export function NotFoundPage() {
   const { t } = useTranslation()

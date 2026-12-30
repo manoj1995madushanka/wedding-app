@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router'
+import { AccountMenu } from '../features/accounts/AccountMenu.tsx'
 import { LanguageSwitcher } from './LanguageSwitcher.tsx'
 
 export function Layout() {
@@ -19,7 +20,10 @@ export function Layout() {
           <Link to="/" className="flex min-h-11 items-center rounded-lg text-lg font-semibold text-brand">
             {t('productName')}
           </Link>
-          <LanguageSwitcher />
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
+            <LanguageSwitcher />
+            <AccountMenu />
+          </div>
         </div>
       </header>
       <main ref={main} id="content" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-10 outline-none sm:py-20">

@@ -11,5 +11,10 @@
   "FILE_TYPE_NOT_ACCEPTED": "We cannot use this type of file. Photos can be JPEG, PNG, WebP or HEIC, and documents can also be PDF.",
   "PHOTO_TOO_LARGE": "This photo has too many pixels. Choose a smaller version.",
   "PHOTO_NOT_READABLE": "We could not read this photo. Choose another one.",
-  "LINK_NOT_VALID": "This link no longer works. Reload the page and try again."
+  "LINK_NOT_VALID": "This link no longer works. Reload the page and try again.",
+  "CODE_NOT_VALID": "This code is wrong or too old. Check it, or ask for a new one.",
+  "TOO_MANY_CODES": "We have sent too many codes. Wait an hour and try again.",
+  "SMS_NOT_SENT": "We could not send the SMS. Try again in a few minutes.",
+  "LOGIN_NOT_CORRECT": "This phone number and password do not belong together. Check both and try again.",
+  "TOO_MANY_LOGINS": "Too many wrong passwords. Wait an hour and try again."
 }

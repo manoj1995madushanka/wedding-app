@@ -1,3 +1,4 @@
+import type accounts from './en/accounts.json'
 import type common from './en/common.json'
 import type districts from './en/districts.json'
 import type errors from './en/errors.json'
@@ -6,6 +7,11 @@ import type errors from './en/errors.json'
 declare module 'i18next' {
   interface CustomTypeOptions {
     defaultNS: 'common'
-    resources: { common: typeof common; districts: typeof districts; errors: typeof errors }
+    resources: {
+      accounts: typeof accounts
+      common: typeof common
+      districts: typeof districts
+      errors: typeof errors
+    }
   }
 }

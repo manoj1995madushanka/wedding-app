@@ -142,6 +142,8 @@ async function openForgotPassword() {
   backend.set('POST /api/v1/auth/codes/check', { status: 204 })
   open('/log-in')
   await userEvent.click(await screen.findByRole('link', { name: 'Forgot your password?' }))
+  // The login page has the same field and stays until the new page is downloaded.
+  await screen.findByRole('heading', { name: 'Choose a new password' })
   await userEvent.type(await screen.findByLabelText('Your mobile number'), '0771234567')
   await click('Send code')
   await userEvent.type(await screen.findByLabelText('Code from the SMS'), '123456')

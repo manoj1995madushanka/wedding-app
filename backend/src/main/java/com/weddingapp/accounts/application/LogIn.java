@@ -3,6 +3,7 @@ package com.weddingapp.accounts.application;
 import com.weddingapp.accounts.domain.Account;
 import com.weddingapp.accounts.domain.Accounts;
 import com.weddingapp.accounts.domain.CodePurpose;
+import com.weddingapp.accounts.domain.Destination;
 import com.weddingapp.accounts.domain.Devices;
 import com.weddingapp.accounts.domain.FailedLogins;
 import com.weddingapp.shared.DomainException;
@@ -89,8 +90,9 @@ public class LogIn {
 			sendCode.send(account.phone(), CodePurpose.NEW_DEVICE, account.language(), network);
 			throw new DomainException(Kind.FORBIDDEN, "CODE_REQUIRED");
 		}
-		checkCode.check(account.phone(), CodePurpose.NEW_DEVICE, code);
-		transaction.executeWithoutResult(status -> checkCode.use(account.phone(), CodePurpose.NEW_DEVICE, code));
+		Destination phone = Destination.of(account.phone());
+		checkCode.check(phone, CodePurpose.NEW_DEVICE, code);
+		transaction.executeWithoutResult(status -> checkCode.use(phone, CodePurpose.NEW_DEVICE, code));
 	}
 
 	private void refuseTooMany(PhoneNumber phone, String network) {

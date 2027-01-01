@@ -1,0 +1,10 @@
+{
+  "title": "Notifications",
+  "none": "You have no notifications yet.",
+  "showMore": "Show more",
+  "emailsText": "We send an email when one of these happens. You always see it here on the website too.",
+  "NEW_ACCESS_REQUEST": {
+    "text": "You have a new request.",
+    "email": "Somebody sends me a request"
+  }
+}

@@ -1,17 +1,17 @@
 package com.weddingapp.accounts.application;
 
 import com.weddingapp.accounts.domain.CodePurpose;
+import com.weddingapp.accounts.domain.Destination;
 import com.weddingapp.accounts.domain.OneTimeCode;
 import com.weddingapp.accounts.domain.OneTimeCodes;
 import com.weddingapp.shared.DomainException;
 import com.weddingapp.shared.DomainException.Kind;
 import com.weddingapp.shared.KeyedHash;
-import com.weddingapp.shared.PhoneNumber;
 import java.time.Clock;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Compares what a person typed with the newest code for their phone number (ACC-3). */
+/** Compares what a person typed with the newest code for their phone number or email address (ACC-3). */
 @Component
 public class CheckCode {
 
@@ -32,9 +32,9 @@ public class CheckCode {
 	 *
 	 * @throws DomainException with the same code for every reason, so nobody learns which numbers got a code
 	 */
-	public void check(PhoneNumber phone, CodePurpose purpose, String digits) {
+	public void check(Destination destination, CodePurpose purpose, String digits) {
 		// Thrown after the transaction, because a wrong try has to be saved.
-		if (!Boolean.TRUE.equals(transaction.execute(status -> isRight(phone, purpose, digits)))) {
+		if (!Boolean.TRUE.equals(transaction.execute(status -> isRight(destination, purpose, digits)))) {
 			throw notValid();
 		}
 	}
@@ -43,8 +43,8 @@ public class CheckCode {
 	 * Checks again and closes the code, so that it works only once. Call this after {@link #check}, in the transaction that
 	 * does what the code allows: if that fails, the code stays open.
 	 */
-	void use(PhoneNumber phone, CodePurpose purpose, String digits) {
-		OneTimeCode code = codes.newest(phone, purpose)
+	void use(Destination destination, CodePurpose purpose, String digits) {
+		OneTimeCode code = codes.newest(destination, purpose)
 			.filter(newest -> newest.isOpen(clock.instant()) && newest.matches(digits, hashes))
 			.orElseThrow(CheckCode::notValid);
 		codes.save(code.used(clock.instant()));
@@ -54,8 +54,8 @@ public class CheckCode {
 		return new DomainException(Kind.INVALID, "CODE_NOT_VALID");
 	}
 
-	private boolean isRight(PhoneNumber phone, CodePurpose purpose, String digits) {
-		OneTimeCode code = codes.newest(phone, purpose).filter(newest -> newest.isOpen(clock.instant())).orElse(null);
+	private boolean isRight(Destination destination, CodePurpose purpose, String digits) {
+		OneTimeCode code = codes.newest(destination, purpose).filter(newest -> newest.isOpen(clock.instant())).orElse(null);
 		if (code == null) {
 			return false;
 		}

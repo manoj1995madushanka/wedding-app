@@ -42,6 +42,11 @@ public final class MessageTexts {
 		return text("ONE_TIME_CODE", "sms", language).replace("{{code}}", code);
 	}
 
+	public Email codeEmail(String code, Locale language) {
+		return new Email(text("ONE_TIME_CODE", "subject", language),
+				text("ONE_TIME_CODE", "email", language).replace("{{code}}", code));
+	}
+
 	public String alreadyRegisteredSms(Locale language) {
 		return withLink(text("ALREADY_REGISTERED", "sms", language), "/log-in");
 	}

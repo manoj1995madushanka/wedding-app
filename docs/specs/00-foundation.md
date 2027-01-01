@@ -174,8 +174,10 @@ SMS costs money, so nothing else uses it. SMS and email never contain a partner'
 - The daily SMS limit counts calendar days in Colombo time, for each account and template.
 - `notify` belongs in the caller's transaction. Email and SMS go out after it. If one fails, it is retried like any event for three days, and then only the app shows the message.
 - `sendCode`, `sendAlreadyRegistered`, `sendNoAccount` and `askCandidate` send an SMS to a phone number, not to an account. They send at once and throw if that fails.
+- `sendEmailCode` does the same for an email address, which `accounts` confirms before saving it.
 - `accounts` calls `saveRecipient` when an account is created or its phone, email or language changes, and `forget` when it is erased. Only a confirmed email address may be saved.
-- In-app messages are saved, but nothing shows them yet, because that needs a login. The list and the switches for emails come with [accounts](01-accounts.md).
+- The app shows the messages on its own page. `GET /notifications?cursor=&limit=` answers `{items: [{id, template, values, createdAt}], nextCursor}`, newest first. The frontend needs a text for each `Template` in `notifications.json`.
+- `GET /notifications/emails` lists every `Template` that goes out by email and whether it is on. `PUT /notifications/emails/{template}` with `{on}` switches it. The switches are in the [settings](01-accounts.md).
 - The log-only SMS sender exists only in the `local` profile, because logs may not contain phone numbers or codes. Without it the backend does not start, so the site cannot go live before an SMS company is connected.
 
 ## 9. Privacy and law

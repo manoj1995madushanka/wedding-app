@@ -4,5 +4,7 @@ package com.weddingapp.accounts.domain;
 public enum CodePurpose {
 	SIGN_UP, PASSWORD_RESET,
 	/** Only {@code LogIn} sends and checks these, after the password. */
-	NEW_DEVICE
+	NEW_DEVICE,
+	/** Goes to an email address. All others go to a phone number. */
+	EMAIL_ADDRESS
 }

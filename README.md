@@ -56,6 +56,8 @@ SMS to +94771234567: Your Wedding App code is 123456. Never give it to anybody.
 Logging in on another browser, or in a private window, also needs a code from the log, and so does a password reset. Each
 number gets at most three codes an hour.
 
+The code for an email address, which you can add in the settings, is in the mail catcher at http://localhost:8025.
+
 ## Test the frontend
 
 ```sh

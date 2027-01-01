@@ -43,6 +43,14 @@ public class TestBrowser {
 		return change(() -> prepare(client.post().uri(uri)).contentType(MediaType.APPLICATION_JSON).body(json).exchange());
 	}
 
+	public Answer put(String uri, String json) {
+		return change(() -> prepare(client.put().uri(uri)).contentType(MediaType.APPLICATION_JSON).body(json).exchange());
+	}
+
+	public Answer patch(String uri, String json) {
+		return change(() -> prepare(client.patch().uri(uri)).contentType(MediaType.APPLICATION_JSON).body(json).exchange());
+	}
+
 	public Answer delete(String uri) {
 		return change(() -> prepare(client.delete().uri(uri)).exchange());
 	}

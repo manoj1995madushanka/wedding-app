@@ -1,9 +1,9 @@
 package com.weddingapp.accounts.infrastructure;
 
 import com.weddingapp.accounts.domain.CodePurpose;
+import com.weddingapp.accounts.domain.Destination;
 import com.weddingapp.accounts.domain.OneTimeCode;
 import com.weddingapp.accounts.domain.OneTimeCodes;
-import com.weddingapp.shared.PhoneNumber;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -28,8 +28,8 @@ class JdbcOneTimeCodes implements OneTimeCodes {
 	}
 
 	@Override
-	public int countFor(PhoneNumber phone, Instant since) {
-		return tries.count(TABLE, "destination_hash", tries.hash(phone), since);
+	public int countFor(Destination destination, Instant since) {
+		return tries.count(TABLE, "destination_hash", tries.hash(destination), since);
 	}
 
 	@Override
@@ -38,13 +38,13 @@ class JdbcOneTimeCodes implements OneTimeCodes {
 	}
 
 	@Override
-	public void add(OneTimeCode code, PhoneNumber phone, CodePurpose purpose, String network) {
+	public void add(OneTimeCode code, Destination destination, CodePurpose purpose, String network) {
 		jdbc.sql("""
 				INSERT INTO accounts.one_time_code
 				  (id, destination_hash, network_hash, purpose, code_hash, expires_at, wrong_tries, created_at, updated_at)
-				VALUES (:id, :phone, :network, :purpose, :hash, :expires, :wrongTries, :created, :created)""")
+				VALUES (:id, :destination, :network, :purpose, :hash, :expires, :wrongTries, :created, :created)""")
 			.param("id", code.id())
-			.param("phone", tries.hash(phone))
+			.param("destination", tries.hash(destination))
 			.param("network", tries.hash(network))
 			.param("purpose", purpose.name())
 			.param("hash", code.hash())
@@ -55,12 +55,12 @@ class JdbcOneTimeCodes implements OneTimeCodes {
 	}
 
 	@Override
-	public Optional<OneTimeCode> newest(PhoneNumber phone, CodePurpose purpose) {
+	public Optional<OneTimeCode> newest(Destination destination, CodePurpose purpose) {
 		return jdbc.sql("""
 				SELECT id, code_hash, created_at, expires_at, wrong_tries FROM accounts.one_time_code
-				WHERE destination_hash = :phone AND purpose = :purpose
+				WHERE destination_hash = :destination AND purpose = :purpose
 				ORDER BY created_at DESC, id DESC LIMIT 1 FOR UPDATE""")
-			.param("phone", tries.hash(phone))
+			.param("destination", tries.hash(destination))
 			.param("purpose", purpose.name())
 			.query((row, number) -> new OneTimeCode(row.getObject("id", UUID.class), row.getBytes("code_hash"),
 					row.getObject("created_at", OffsetDateTime.class).toInstant(),

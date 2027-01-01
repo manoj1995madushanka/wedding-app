@@ -14,4 +14,9 @@ public record NotificationId(@JsonValue UUID value) {
 	public static NotificationId create() {
 		return new NotificationId(UuidV7.create());
 	}
+
+	/** Spring calls this for an id in an address. */
+	public static NotificationId of(String text) {
+		return new NotificationId(UUID.fromString(text));
+	}
 }

@@ -17,4 +17,9 @@ public interface Accounts {
 	Optional<Account> findAndLock(AccountId id);
 
 	void savePassword(Account account);
+
+	void saveLanguage(Account account);
+
+	/** @return false if another account has this email address. Safe when two people try at the same moment */
+	boolean saveEmail(Account account);
 }

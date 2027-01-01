@@ -5,6 +5,8 @@
     "sms": "You have a new request on Wedding App: {{link}}"
   },
   "ONE_TIME_CODE": {
+    "subject": "Confirm your email address",
+    "email": "Your Wedding App code is {{code}}. It works for 5 minutes. Enter it on the settings page to confirm this email address.\n\nNever give it to anybody. If you did not ask for it, you can ignore this email.",
     "sms": "Your Wedding App code is {{code}}. Never give it to anybody."
   },
   "ALREADY_REGISTERED": {

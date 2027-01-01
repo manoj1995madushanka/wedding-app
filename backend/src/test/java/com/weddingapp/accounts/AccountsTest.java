@@ -7,6 +7,7 @@ import com.weddingapp.TestBrowser;
 import com.weddingapp.TestBrowser.Answer;
 import com.weddingapp.TestClock;
 import com.weddingapp.TestSms;
+import com.weddingapp.shared.AccountId;
 import com.weddingapp.shared.KeyedHash;
 import com.weddingapp.shared.PhoneNumber;
 import java.util.ArrayList;
@@ -99,7 +100,9 @@ abstract class AccountsTest {
 
 	static String registration(PhoneNumber number, String code) {
 		return """
-				{"phone": "%s", "code": "%s", "password": "%s", "displayName": "නිමාලි Perera", "language": "en", "adult": true}"""
+				{"phone": "%s", "code": "%s", "password": "%s", "displayName": "නිමාලි Perera", "language": "en", "adult": true,
+				"consents": [{"purpose": "TERMS", "textVersion": 1, "language": "en"},
+				  {"purpose": "DATA_ABROAD", "textVersion": 1, "language": "en"}]}"""
 			.formatted(number.value(), code, PASSWORD);
 	}
 
@@ -116,6 +119,18 @@ abstract class AccountsTest {
 	int accountsWith(PhoneNumber number) {
 		return jdbc.sql("SELECT count(*) FROM accounts.account WHERE phone_hash = ?").param(hashes.of("phone", number.value()))
 			.query(Integer.class).single();
+	}
+
+	/** Signs up a new person and makes their browser the current one. */
+	PhoneNumber anotherPerson() {
+		browser = new TestBrowser(client);
+		PhoneNumber other = newPhone();
+		signUp(other);
+		return other;
+	}
+
+	AccountId accountId() {
+		return AccountId.of(browser.get("/api/v1/me").json().get("id").asString());
 	}
 
 	static PhoneNumber newPhone() {

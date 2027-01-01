@@ -34,6 +34,9 @@ public interface NotificationApi {
 	 */
 	void sendCode(PhoneNumber phone, String code, Locale language);
 
+	/** Sends a one-time code to an email address that nobody has confirmed yet. Waits and throws like {@link #sendCode}. */
+	void sendEmailCode(String email, String code, Locale language);
+
 	/**
 	 * Tells the owner of a phone number that it already has an account. Takes the place of a code when somebody signs up
 	 * with it again. Waits and throws like {@link #sendCode}.
@@ -61,9 +64,6 @@ public interface NotificationApi {
 	 * @throws IllegalArgumentException if there are no texts in this language
 	 */
 	void saveRecipient(AccountId account, PhoneNumber phone, @Nullable String email, Locale language);
-
-	/** Every email is on until the person switches it off. The account must have been saved before. */
-	void switchEmail(AccountId account, Template template, boolean on);
 
 	/** Deletes the messages, contact details and choices of an account that is erased. */
 	void forget(AccountId account);

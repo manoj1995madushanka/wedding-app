@@ -298,6 +298,141 @@
           }
         },
         "tags" : [ "me-controller" ]
+      },
+      "patch" : {
+        "operationId" : "changeMe",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Changes"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "me-controller" ]
+      }
+    },
+    "/api/v1/me/consents" : {
+      "get" : {
+        "operationId" : "consents",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MyConsent"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "my-consents-controller" ]
+      }
+    },
+    "/api/v1/me/consents/{purpose}" : {
+      "delete" : {
+        "operationId" : "withdrawConsent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "purpose",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "TERMS", "DATA_ABROAD", "MARKETING" ]
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "my-consents-controller" ]
+      },
+      "put" : {
+        "operationId" : "giveConsent",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "purpose",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "TERMS", "DATA_ABROAD", "MARKETING" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConsentText"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "my-consents-controller" ]
       }
     },
     "/api/v1/me/devices" : {
@@ -360,10 +495,313 @@
         },
         "tags" : [ "me-controller" ]
       }
+    },
+    "/api/v1/me/email" : {
+      "delete" : {
+        "operationId" : "removeEmail",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "my-email-controller" ]
+      },
+      "put" : {
+        "operationId" : "saveEmail",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmedEmail"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "my-email-controller" ]
+      }
+    },
+    "/api/v1/me/email/code" : {
+      "post" : {
+        "operationId" : "sendEmailCode",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewEmail"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "my-email-controller" ]
+      }
+    },
+    "/api/v1/notifications" : {
+      "get" : {
+        "operationId" : "notifications",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 50,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "notification-controller" ]
+      }
+    },
+    "/api/v1/notifications/emails" : {
+      "get" : {
+        "operationId" : "emailSwitches",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/EmailSwitch"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "notification-controller" ]
+      }
+    },
+    "/api/v1/notifications/emails/{template}" : {
+      "put" : {
+        "operationId" : "switchEmail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "template",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "NEW_ACCESS_REQUEST" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SwitchPosition"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "notification-controller" ]
+      }
     }
   },
   "components" : {
     "schemas" : {
+      "Changes" : {
+        "type" : "object",
+        "properties" : {
+          "language" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "language" ]
+      },
+      "ConfirmedEmail" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "pattern" : "[0-9]{6}"
+          },
+          "email" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "email" ]
+      },
+      "Consent" : {
+        "type" : "object",
+        "properties" : {
+          "language" : {
+            "type" : "string"
+          },
+          "purpose" : {
+            "type" : "string",
+            "enum" : [ "TERMS", "DATA_ABROAD", "MARKETING" ]
+          },
+          "textVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "language", "purpose", "textVersion" ]
+      },
+      "ConsentText" : {
+        "type" : "object",
+        "properties" : {
+          "language" : {
+            "type" : "string"
+          },
+          "textVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "language", "textVersion" ]
+      },
+      "EmailSwitch" : {
+        "type" : "object",
+        "properties" : {
+          "on" : {
+            "type" : "boolean"
+          },
+          "template" : {
+            "type" : "string",
+            "enum" : [ "NEW_ACCESS_REQUEST" ]
+          }
+        },
+        "required" : [ "on", "template" ]
+      },
+      "InboxMessage" : {
+        "type" : "object",
+        "properties" : {
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "template" : {
+            "type" : "string",
+            "enum" : [ "NEW_ACCESS_REQUEST" ]
+          },
+          "values" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "createdAt", "id", "template", "values" ]
+      },
       "InputError" : {
         "type" : "object",
         "properties" : {
@@ -400,6 +838,9 @@
           "displayName" : {
             "type" : "string"
           },
+          "email" : {
+            "type" : [ "string", "null" ]
+          },
           "id" : {
             "type" : "string",
             "format" : "uuid"
@@ -412,6 +853,31 @@
           }
         },
         "required" : [ "displayName", "id", "language", "phone" ]
+      },
+      "MyConsent" : {
+        "type" : "object",
+        "properties" : {
+          "givenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "language" : {
+            "type" : "string"
+          },
+          "purpose" : {
+            "type" : "string",
+            "enum" : [ "TERMS", "DATA_ABROAD", "MARKETING" ]
+          },
+          "textVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "withdrawnAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "givenAt", "language", "purpose", "textVersion" ]
       },
       "MyDevice" : {
         "type" : "object",
@@ -446,6 +912,14 @@
             "type" : "string",
             "pattern" : "[0-9]{6}"
           },
+          "consents" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Consent"
+            },
+            "maxItems" : 10,
+            "minItems" : 0
+          },
           "displayName" : {
             "type" : "string",
             "maxLength" : 100,
@@ -463,7 +937,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "adult", "code", "displayName", "language", "password", "phone" ]
+        "required" : [ "adult", "code", "consents", "displayName", "language", "password", "phone" ]
       },
       "NewCode" : {
         "type" : "object",
@@ -480,6 +954,15 @@
           }
         },
         "required" : [ "destination", "language", "purpose" ]
+      },
+      "NewEmail" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ]
       },
       "NewPassword" : {
         "type" : "object",
@@ -498,6 +981,22 @@
           }
         },
         "required" : [ "code", "newPassword", "phone" ]
+      },
+      "NotificationList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/InboxMessage"
+            }
+          },
+          "nextCursor" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "items" ]
       },
       "Problem" : {
         "type" : "object",
@@ -529,6 +1028,15 @@
           }
         },
         "required" : [ "code", "status" ]
+      },
+      "SwitchPosition" : {
+        "type" : "object",
+        "properties" : {
+          "on" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "on" ]
       },
       "TypedCode" : {
         "type" : "object",

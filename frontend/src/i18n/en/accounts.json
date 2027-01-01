@@ -2,7 +2,8 @@
   "menu": {
     "signUp": "Sign up",
     "logIn": "Log in",
-    "devices": "Devices",
+    "notifications": "Notifications",
+    "settings": "Settings",
     "logOut": "Log out"
   },
   "welcome": "Welcome, {{name}}",
@@ -12,7 +13,6 @@
   },
   "signUp": {
     "title": "Create your account",
-    "messageLanguage": "Language for SMS and emails",
     "adult": "I am 18 or older",
     "create": "Create account",
     "haveAccount": "Do you already have an account?"
@@ -48,13 +48,22 @@
     "invalid": "Enter a mobile number, such as 077 123 4567 or +44 7400 123456."
   },
   "code": {
-    "label": "Code from the SMS",
-    "invalid": "Enter the 6 digits from the SMS.",
-    "sent": "We sent an SMS to {{phone}}. The code works for 5 minutes.",
     "check": "Continue",
     "sendNew": "Send a new code",
-    "sentAgain": "We sent another SMS. Only the newest code works.",
-    "otherNumber": "Use another number"
+    "sms": {
+      "label": "Code from the SMS",
+      "invalid": "Enter the 6 digits from the SMS.",
+      "sent": "We sent an SMS to {{destination}}. The code works for 5 minutes.",
+      "sentAgain": "We sent another SMS. Only the newest code works.",
+      "other": "Use another number"
+    },
+    "email": {
+      "label": "Code from the email",
+      "invalid": "Enter the 6 digits from the email.",
+      "sent": "We sent an email to {{destination}}. The code works for 5 minutes. Look in the spam folder too.",
+      "sentAgain": "We sent another email. Only the newest code works.",
+      "other": "Use another address"
+    }
   },
   "name": {
     "label": "Your name",
@@ -70,5 +79,28 @@
   },
   "adult": {
     "invalid": "You must be 18 or older to have an account. Tick the box to confirm it."
+  },
+  "messageLanguage": "Language for SMS and emails",
+  "readTerms": "Read the terms and the privacy notice (opens in a new tab)",
+  "consentMissing": "You need to agree to this to have an account. Tick the box.",
+  "settings": {
+    "title": "Settings",
+    "language": "Language",
+    "websiteLanguage": "To change the language of this website, use the buttons at the top of the page.",
+    "email": "Email address",
+    "emails": "Emails from us",
+    "consents": "What you agreed to",
+    "agreed": "You agreed on {{time}}.",
+    "agreedNeeded": "You agreed on {{time}}. Your account needs this.",
+    "devices": "See where you are logged in"
+  },
+  "email": {
+    "label": "Your email address",
+    "hint": "You do not have to add one. We send a code to check that it is yours.",
+    "invalid": "Enter an email address, such as nimali@example.com.",
+    "change": "Change",
+    "remove": "Remove",
+    "saved": "Your email address is saved.",
+    "removed": "Your email address is removed."
   }
 }

@@ -8,7 +8,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Six digits sent by SMS, which show that a person can read messages to a phone number (ACC-3). Only the hash is kept.
+ * Six digits, which show that a person can read messages to a phone number or email address (ACC-3). Only the hash is
+ * kept.
  */
 public record OneTimeCode(UUID id, byte[] hash, Instant createdAt, Instant expiresAt, int wrongTries) {
 

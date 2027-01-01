@@ -2,6 +2,7 @@ package com.weddingapp.notification.application;
 
 import com.weddingapp.notification.NotificationApi;
 import com.weddingapp.notification.Template;
+import com.weddingapp.notification.domain.EmailSender;
 import com.weddingapp.notification.domain.MessageTexts;
 import com.weddingapp.notification.domain.NotificationId;
 import com.weddingapp.notification.domain.Recipient;
@@ -28,14 +29,16 @@ class Notifications implements NotificationApi {
 	private final Recipients recipients;
 	private final MessageTexts texts;
 	private final SmsSender sms;
+	private final EmailSender emails;
 	private final ApplicationEventPublisher events;
 
 	Notifications(SavedNotifications notifications, Recipients recipients, MessageTexts texts, SmsSender sms,
-			ApplicationEventPublisher events) {
+			EmailSender emails, ApplicationEventPublisher events) {
 		this.notifications = notifications;
 		this.recipients = recipients;
 		this.texts = texts;
 		this.sms = sms;
+		this.emails = emails;
 		this.events = events;
 	}
 
@@ -61,6 +64,12 @@ class Notifications implements NotificationApi {
 	}
 
 	@Override
+	public void sendEmailCode(String email, String code, Locale language) {
+		MessageTexts.Email message = texts.codeEmail(code, language);
+		emails.send(email, message.subject(), message.text());
+	}
+
+	@Override
 	public void sendAlreadyRegistered(PhoneNumber phone, Locale language) {
 		sms.send(phone, texts.alreadyRegisteredSms(language));
 	}
@@ -81,11 +90,6 @@ class Notifications implements NotificationApi {
 			throw new IllegalArgumentException("No texts in the language " + language.toLanguageTag());
 		}
 		recipients.save(account, new Recipient(phone, email, language));
-	}
-
-	@Override
-	public void switchEmail(AccountId account, Template template, boolean on) {
-		recipients.switchEmail(account, template, on);
 	}
 
 	@Override

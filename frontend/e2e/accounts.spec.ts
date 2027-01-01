@@ -6,7 +6,7 @@ const VALIDATION_FAILED = (...fields: string[]) => ({
   errors: fields.map((field) => ({ field, code: 'INVALID' })),
 })
 
-for (const { code, accounts } of languages) {
+for (const { code, accounts, notifications } of languages) {
   test.describe(`in ${code}`, () => {
     test.use({ locale: code })
 
@@ -23,11 +23,11 @@ for (const { code, accounts } of languages) {
       await answer(page, 'auth/codes', 204)
       await page.getByLabel(accounts.phone.label).fill('077 123 4567')
       await page.getByRole('button', { name: accounts.steps.sendCode }).click()
-      await expect(page.getByLabel(accounts.code.label)).toBeFocused()
+      await expect(page.getByLabel(accounts.code.sms.label)).toBeFocused()
       await expectFitsAndIsAccessible(page)
 
       await answer(page, 'auth/codes/check', 422, { code: 'CODE_NOT_VALID' })
-      await page.getByLabel(accounts.code.label).fill('000000')
+      await page.getByLabel(accounts.code.sms.label).fill('000000')
       await page.getByRole('button', { name: accounts.code.check }).click()
       await expect(page.getByRole('alert')).not.toBeEmpty()
       await expectFitsAndIsAccessible(page)
@@ -37,9 +37,10 @@ for (const { code, accounts } of languages) {
       await expect(page.getByLabel(accounts.name.label)).toBeFocused()
       await expectFitsAndIsAccessible(page)
 
-      await answer(page, 'auth/register', 400, VALIDATION_FAILED('displayName', 'password', 'adult'))
+      await answer(page, 'auth/register', 400, VALIDATION_FAILED('displayName', 'password', 'adult', 'consents'))
       await page.getByRole('button', { name: accounts.signUp.create }).click()
       await expect(page.getByText(accounts.adult.invalid)).toBeVisible()
+      await expect(page.getByText(accounts.consentMissing)).toHaveCount(2)
       await expect(page.getByLabel(accounts.name.label)).toBeFocused()
       await expectFitsAndIsAccessible(page)
     })
@@ -53,7 +54,7 @@ for (const { code, accounts } of languages) {
 
       await page.getByLabel(accounts.phone.label).fill('077 123 4567')
       await page.getByRole('button', { name: accounts.steps.sendCode }).click()
-      await page.getByLabel(accounts.code.label).fill('123456')
+      await page.getByLabel(accounts.code.sms.label).fill('123456')
       await page.getByRole('button', { name: accounts.code.check }).click()
       await expect(page.getByLabel(accounts.password.new)).toBeFocused()
       await expectFitsAndIsAccessible(page)
@@ -71,7 +72,7 @@ for (const { code, accounts } of languages) {
       await page.getByLabel(accounts.password.label, { exact: true }).fill('long enough 1')
       await page.getByRole('button', { name: accounts.menu.logIn }).click()
 
-      await expect(page.getByLabel(accounts.code.label)).toBeFocused()
+      await expect(page.getByLabel(accounts.code.sms.label)).toBeFocused()
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(accounts.newDevice.title)
       await expectFitsAndIsAccessible(page)
     })
@@ -94,6 +95,51 @@ for (const { code, accounts } of languages) {
 
       await page.getByRole('listitem').getByRole('button').click()
       await expect(page.getByText(accounts.devices.ended)).toBeVisible()
+      await expectFitsAndIsAccessible(page)
+    })
+
+    test('the settings fit the screen and are accessible, also while an email address is confirmed', async ({ page }) => {
+      const me = { id: 'a', phone: '+94771234567', displayName: 'Nimali', language: code, email: null as string | null }
+      const given = { textVersion: 1, language: code, givenAt: '2026-12-30T04:30:00Z', withdrawnAt: null }
+      await answer(page, 'me', 200, me)
+      await answer(page, 'me/email/code', 204)
+      await page.route('**/api/v1/me/consents', (route) =>
+        route.fulfill({ json: ['TERMS', 'DATA_ABROAD', 'MARKETING'].map((purpose) => ({ ...given, purpose })) }),
+      )
+      await page.route('**/api/v1/notifications/emails', (route) =>
+        route.fulfill({ json: [{ template: 'NEW_ACCESS_REQUEST', on: true }] }),
+      )
+      await page.goto('/settings')
+      await expect(page.getByRole('checkbox')).toBeChecked()
+      await expectFitsAndIsAccessible(page)
+
+      await page.getByLabel(accounts.email.label).fill('nimali.chandrasekara.rathnayake@department.example.com')
+      await page.getByRole('button', { name: accounts.steps.sendCode }).click()
+      await expect(page.getByLabel(accounts.code.email.label)).toBeFocused()
+      await expectFitsAndIsAccessible(page)
+
+      me.email = 'nimali.chandrasekara.rathnayake@department.example.com'
+      await answer(page, 'me/email', 200, me)
+      await page.getByLabel(accounts.code.email.label).fill('123456')
+      await page.getByRole('button', { name: accounts.code.check }).click()
+      await expect(page.getByText(accounts.email.saved)).toBeFocused()
+      await expect(page.getByRole('checkbox', { name: notifications.NEW_ACCESS_REQUEST.email })).toBeChecked()
+      await expectFitsAndIsAccessible(page)
+    })
+
+    test('the notifications fit the screen and are accessible', async ({ page }) => {
+      await answer(page, 'me', 200, { id: 'a', phone: '+94771234567', displayName: 'Nimali', language: code })
+      const items = ['a', 'b'].map((id) => ({ id, template: 'NEW_ACCESS_REQUEST', values: {}, createdAt: '2026-12-30T04:30:00Z' }))
+      await page.route('**/api/v1/notifications', (route) => route.fulfill({ json: { items, nextCursor: 'c' } }))
+      await page.goto('/notifications')
+      await expect(page.getByText(notifications.NEW_ACCESS_REQUEST.text)).toHaveCount(2)
+      await expect(page.getByRole('button', { name: notifications.showMore })).toBeVisible()
+      await expectFitsAndIsAccessible(page)
+    })
+
+    test('a visitor can read the terms', async ({ page }) => {
+      await page.goto('/terms')
+      await expect(page.getByRole('heading', { level: 2 })).toHaveCount(4)
       await expectFitsAndIsAccessible(page)
     })
 

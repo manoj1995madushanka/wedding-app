@@ -1,5 +1,6 @@
 package com.weddingapp.accounts.infrastructure;
 
+import com.weddingapp.accounts.domain.Destination;
 import com.weddingapp.shared.KeyedHash;
 import com.weddingapp.shared.PhoneNumber;
 import java.nio.ByteBuffer;
@@ -23,6 +24,10 @@ class Tries {
 
 	byte[] hash(PhoneNumber phone) {
 		return hashes.of("phone", phone.value());
+	}
+
+	byte[] hash(Destination destination) {
+		return hashes.of("destination", destination.value());
 	}
 
 	/** An address says where somebody is, so it is not saved as it is. */

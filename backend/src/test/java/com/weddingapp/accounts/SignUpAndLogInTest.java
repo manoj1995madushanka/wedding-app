@@ -42,7 +42,8 @@ class SignUpAndLogInTest extends AccountsTest {
 		Answer created = register(phone, lastCode(phone));
 
 		assertThat(created.status()).isEqualTo(201);
-		assertThat(created.json().propertyNames()).containsExactlyInAnyOrder("id", "phone", "displayName", "language");
+		assertThat(created.json().propertyNames()).containsExactlyInAnyOrder("id", "phone", "displayName", "language",
+				"email");
 		assertThat(created.json().get("phone").asString()).isEqualTo(phone.value());
 		assertThat(created.json().get("displayName").asString()).isEqualTo("නිමාලි Perera");
 		assertThat(created.json().get("language").asString()).isEqualTo("en");
@@ -52,7 +53,7 @@ class SignUpAndLogInTest extends AccountsTest {
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', value = {
 			"adult       | \"adult\": true                | \"adult\": false",
-			"adult       | , \"adult\": true              | ''",
+			"adult       | \"adult\": true,               | ''",
 			"password    | long enough 1                  | too short",
 			"password    | long enough 1                  | '              '",
 			"displayName | නිමාලි Perera                   | '  '",
@@ -405,7 +406,7 @@ class SignUpAndLogInTest extends AccountsTest {
 		sms.failNext(1);
 		askForCode(phone);
 
-		assertThat(log.getAll()).contains("The SMS with a code was not sent")
+		assertThat(log.getAll()).contains("A code was not sent: SMS_NOT_SENT")
 			.doesNotContain(phone.value(), phone.value().substring(3), code, PASSWORD, "Perera", "wrong password");
 	}
 

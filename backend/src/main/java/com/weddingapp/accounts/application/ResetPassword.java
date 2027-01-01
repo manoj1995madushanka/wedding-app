@@ -3,6 +3,7 @@ package com.weddingapp.accounts.application;
 import com.weddingapp.accounts.domain.Account;
 import com.weddingapp.accounts.domain.Accounts;
 import com.weddingapp.accounts.domain.CodePurpose;
+import com.weddingapp.accounts.domain.Destination;
 import com.weddingapp.accounts.domain.Devices;
 import com.weddingapp.accounts.domain.FailedLogins;
 import com.weddingapp.shared.PhoneNumber;
@@ -36,10 +37,10 @@ public class ResetPassword {
 	 * that too many wrong passwords had closed. The caller checks the length of the password.
 	 */
 	public Account reset(PhoneNumber phone, String digits, String newPassword) {
-		checkCode.check(phone, CodePurpose.PASSWORD_RESET, digits);
+		checkCode.check(Destination.of(phone), CodePurpose.PASSWORD_RESET, digits);
 		String hash = passwords.encode(newPassword); // slow on purpose, so it is done before the transaction
 		return transaction.execute(status -> {
-			checkCode.use(phone, CodePurpose.PASSWORD_RESET, digits);
+			checkCode.use(Destination.of(phone), CodePurpose.PASSWORD_RESET, digits);
 			// Nobody got a code for a number without an account, so only a lucky guess comes this far (ACC-5).
 			Account account = accounts.find(phone).orElseThrow(CheckCode::notValid).withPassword(hash);
 			accounts.savePassword(account); // first, because a login that is just starting waits for it

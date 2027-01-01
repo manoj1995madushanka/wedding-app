@@ -5,7 +5,9 @@ import { Form } from '../../shared/ui/Form.tsx'
 import { TextField } from '../../shared/ui/TextField.tsx'
 
 type Props = {
-  phone: string
+  channel: 'sms' | 'email'
+  /** The phone number or email address to which the code was sent. */
+  destination: string
   /** While the typed code is checked. */
   pending: boolean
   /** While another code is sent. */
@@ -14,16 +16,16 @@ type Props = {
   error: unknown
   onCode: (code: string) => void
   onNewCode: () => void
-  onOtherNumber: () => void
+  onOther: () => void
 }
 
-/** Asks for the code from the SMS, and can send another one. */
-export function CodeForm({ phone, pending, sending, sentAgain, error, onCode, onNewCode, onOtherNumber }: Props) {
+/** Asks for the code from the SMS or email, and can send another one. */
+export function CodeForm({ channel, destination, pending, sending, sentAgain, error, onCode, onNewCode, onOther }: Props) {
   const { t } = useTranslation('accounts')
-  const errorOf = fieldErrors(error, { code: t('code.invalid') })
+  const errorOf = fieldErrors(error, { code: t(`code.${channel}.invalid`) })
   return (
     <>
-      <p>{t('code.sent', { phone })}</p>
+      <p className="wrap-anywhere">{t(`code.${channel}.sent`, { destination })}</p>
       <Form
         submit={t('code.check')}
         pending={pending}
@@ -31,7 +33,7 @@ export function CodeForm({ phone, pending, sending, sentAgain, error, onCode, on
         onSubmit={(fields) => onCode(String(fields.get('code')).replace(/\s/g, ''))} // some people type 123 456
       >
         <TextField
-          label={t('code.label')}
+          label={t(`code.${channel}.label`)}
           error={errorOf('code')}
           name="code"
           inputMode="numeric"
@@ -51,9 +53,9 @@ export function CodeForm({ phone, pending, sending, sentAgain, error, onCode, on
         >
           {t('code.sendNew')}
         </button>
-        <p role="status">{sentAgain && t('code.sentAgain')}</p>
-        <button type="button" className={linkButtonClass} onClick={onOtherNumber}>
-          {t('code.otherNumber')}
+        <p role="status">{sentAgain && t(`code.${channel}.sentAgain`)}</p>
+        <button type="button" className={linkButtonClass} onClick={onOther}>
+          {t(`code.${channel}.other`)}
         </button>
       </div>
     </>

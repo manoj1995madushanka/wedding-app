@@ -12,6 +12,7 @@ import com.weddingapp.TestClock;
 import com.weddingapp.TestMail;
 import com.weddingapp.TestMail.Email;
 import com.weddingapp.TestSms;
+import com.weddingapp.notification.application.EmailSwitches;
 import com.weddingapp.shared.AccountId;
 import com.weddingapp.shared.PhoneNumber;
 import java.nio.charset.StandardCharsets;
@@ -38,6 +39,9 @@ class NotificationApiTest {
 
 	@Autowired
 	NotificationApi notifications;
+
+	@Autowired
+	EmailSwitches emails;
 
 	@Autowired
 	TestMail mail;
@@ -147,8 +151,8 @@ class NotificationApiTest {
 
 	@Test
 	void emailCanBeSwitchedOffAndOnAgain() {
-		notifications.switchEmail(account, NEW_ACCESS_REQUEST, false);
-		notifications.switchEmail(account, NEW_ACCESS_REQUEST, false);
+		emails.turn(account, NEW_ACCESS_REQUEST, false);
+		emails.turn(account, NEW_ACCESS_REQUEST, false);
 		notifications.saveRecipient(account, phone, email, Locale.ENGLISH); // changes nothing about the switch
 		notifications.notify(account, NEW_ACCESS_REQUEST, NO_VALUES);
 		awaitAllSent();
@@ -156,7 +160,7 @@ class NotificationApiTest {
 		assertThat(savedFor(account)).isOne();
 		assertThat(sms.sentTo(phone)).hasSize(1);
 
-		notifications.switchEmail(account, NEW_ACCESS_REQUEST, true);
+		emails.turn(account, NEW_ACCESS_REQUEST, true);
 		notifications.notify(account, NEW_ACCESS_REQUEST, NO_VALUES);
 		awaitAllSent();
 		assertThat(mail.sentTo(email)).hasSize(1);
@@ -278,7 +282,7 @@ class NotificationApiTest {
 
 	@Test
 	void forgottenAccountLeavesNothingBehindAndGetsNothingMore() {
-		notifications.switchEmail(account, NEW_ACCESS_REQUEST, false);
+		emails.turn(account, NEW_ACCESS_REQUEST, false);
 		sms.failNext(1);
 		notifications.notify(account, NEW_ACCESS_REQUEST, NO_VALUES);
 		awaitFailed(1);
@@ -334,6 +338,18 @@ class NotificationApiTest {
 		assertThat(sms.sentTo(stranger)).containsExactly(
 				"Your Wedding App code is 123456. Never give it to anybody.",
 				"ඔබේ විවාහ යෙදුම කේතය 654321. එය කිසිවකුට නොදෙන්න.");
+	}
+
+	@Test
+	void sendsACodeToAnEmailAddressThatIsNotSavedYet() {
+		String unknown = AccountId.create().value() + "@example.com";
+
+		notifications.sendEmailCode(unknown, "123456", Locale.ENGLISH);
+
+		assertThat(mail.sentTo(unknown)).singleElement().satisfies(sent -> {
+			assertThat(sent.subject()).isEqualTo("Confirm your email address");
+			assertThat(sent.text()).contains("Your Wedding App code is 123456.");
+		});
 	}
 
 	@Test

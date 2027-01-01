@@ -17,6 +17,10 @@ public class FindAccount {
 	}
 
 	public Account find(AccountId id) {
-		return accounts.find(id).orElseThrow(() -> new DomainException(Kind.NOT_FOUND, "NOT_FOUND"));
+		return accounts.find(id).orElseThrow(FindAccount::notFound);
+	}
+
+	static DomainException notFound() {
+		return new DomainException(Kind.NOT_FOUND, "NOT_FOUND");
 	}
 }

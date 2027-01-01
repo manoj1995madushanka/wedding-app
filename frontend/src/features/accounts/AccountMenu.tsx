@@ -6,7 +6,7 @@ import { useErrorText } from '../../shared/api/useErrorText.ts'
 import { linkButtonClass } from '../../shared/ui/button.ts'
 import { useChangePerson, useMe } from './useMe.ts'
 
-/** Sign-up and login for visitors, and the devices and the logout for everybody else. */
+/** Sign-up and login for visitors, and the person's own pages and the logout for everybody else. */
 export function AccountMenu() {
   const { t } = useTranslation('accounts')
   const { data: me, isPending } = useMe()
@@ -15,8 +15,11 @@ export function AccountMenu() {
   }
   return me ? (
     <nav className="flex flex-wrap gap-x-4">
-      <Link to="/devices" className={linkButtonClass}>
-        {t('menu.devices')}
+      <Link to="/notifications" className={linkButtonClass}>
+        {t('menu.notifications')}
+      </Link>
+      <Link to="/settings" className={linkButtonClass}>
+        {t('menu.settings')}
       </Link>
       <LogOut />
     </nav>

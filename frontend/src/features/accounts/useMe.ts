@@ -24,6 +24,14 @@ export function useMe() {
   })
 }
 
+/** Shows a change that the person made to their own account. */
+export function useUpdateMe() {
+  const queries = useQueryClient()
+  return (me: Me) => {
+    queries.setQueryData(KEY, me)
+  }
+}
+
 /** Call this after a login or logout. It forgets everything that the person before was allowed to see. */
 export function useChangePerson() {
   const queries = useQueryClient()

@@ -1,0 +1,20 @@
+{
+  "title": "Terms and privacy notice",
+  "draft": "This is a draft. A lawyer still has to check it before the website opens.",
+  "account": {
+    "title": "Your account",
+    "text": "You must be 18 or older. Each phone number can have one account. Never give your password, or a code that we send you, to anybody."
+  },
+  "saved": {
+    "title": "What we save",
+    "text": "We save your phone number, your name, your language, the devices on which you log in, and what you agreed to. If you add an email address, we save that too. We save your password and your network address only in a form that nobody can read."
+  },
+  "place": {
+    "title": "Where your data is",
+    "text": "The computers that save your data may be outside Sri Lanka. Your phone number and email address are encrypted there. Companies that send SMS and emails for us receive them to deliver our messages."
+  },
+  "choice": {
+    "title": "What you can choose",
+    "text": "In your settings you can change the language, add or remove an email address, switch off emails, and withdraw your consent to news and offers."
+  }
+}

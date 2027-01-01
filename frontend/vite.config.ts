@@ -13,5 +13,6 @@ export default defineConfig({
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/testSetup.ts'],
     unstubGlobals: true,
+    testTimeout: 15_000, // longer than one wait in src/testSetup.ts, which then says what is missing
   },
 })

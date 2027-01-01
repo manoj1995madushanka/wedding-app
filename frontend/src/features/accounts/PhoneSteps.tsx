@@ -156,7 +156,8 @@ function CodeStep({ purpose, phone, firstError, onRight, onOtherNumber }: CodeSt
   const nothingTriedYet = checkCode.isIdle && sendCode.isIdle
   return (
     <CodeForm
-      phone={phone}
+      channel="sms"
+      destination={phone}
       pending={checkCode.isPending}
       sending={sendCode.isPending}
       sentAgain={sendCode.isSuccess}
@@ -166,7 +167,7 @@ function CodeStep({ purpose, phone, firstError, onRight, onOtherNumber }: CodeSt
         checkCode.reset()
         sendCode.mutate(phone)
       }}
-      onOtherNumber={onOtherNumber}
+      onOther={onOtherNumber}
     />
   )
 }

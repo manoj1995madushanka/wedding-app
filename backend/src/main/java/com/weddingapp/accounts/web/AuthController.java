@@ -1,12 +1,15 @@
 package com.weddingapp.accounts.web;
 
 import com.weddingapp.accounts.application.CheckCode;
+import com.weddingapp.accounts.application.GivenConsent;
 import com.weddingapp.accounts.application.LogIn;
 import com.weddingapp.accounts.application.RegisterAccount;
 import com.weddingapp.accounts.application.ResetPassword;
 import com.weddingapp.accounts.application.SendCode;
 import com.weddingapp.accounts.domain.Account;
 import com.weddingapp.accounts.domain.CodePurpose;
+import com.weddingapp.accounts.domain.ConsentPurpose;
+import com.weddingapp.accounts.domain.Destination;
 import com.weddingapp.shared.PhoneNumber;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -16,6 +19,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -30,7 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/auth")
 class AuthController {
 
-	private static final String SIX_DIGITS = "[0-9]{6}";
+	static final String SIX_DIGITS = "[0-9]{6}";
 
 	private final SendCode sendCode;
 	private final CheckCode checkCode;
@@ -65,10 +69,23 @@ class AuthController {
 			@NotNull @Pattern(regexp = SIX_DIGITS) String code) {
 	}
 
+	/**
+	 * A box that the person ticked.
+	 *
+	 * @param textVersion the number of the text beside the box, which the person read in this language
+	 */
+	record Consent(@NotNull ConsentPurpose purpose, int textVersion, @NotNull Locale language) {
+
+		GivenConsent toApplication() {
+			return new GivenConsent(purpose, textVersion, language);
+		}
+	}
+
 	/** Longer passwords than 200 characters only cost time. */
 	record NewAccount(@NotNull PhoneNumber phone, @NotNull @Pattern(regexp = SIX_DIGITS) String code,
 			@NotBlank @Size(min = 10, max = 200) String password, @NotBlank @Size(max = 100) String displayName,
-			@NotNull Locale language, @AssertTrue boolean adult) {
+			@NotNull Locale language, @AssertTrue boolean adult,
+			@NotNull @Size(max = 10) @NeededConsents List<@NotNull @Valid Consent> consents) {
 	}
 
 	/** @param code only for a new device, after the answer {@code CODE_REQUIRED} */
@@ -89,7 +106,7 @@ class AuthController {
 	@PostMapping("/codes/check")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void checkCode(@Valid @RequestBody TypedCode body) {
-		checkCode.check(body.destination(), body.purpose().toDomain(), body.code());
+		checkCode.check(Destination.of(body.destination()), body.purpose().toDomain(), body.code());
 	}
 
 	/** Also logs the person in. */
@@ -97,7 +114,7 @@ class AuthController {
 	@ResponseStatus(HttpStatus.CREATED)
 	Me register(@Valid @RequestBody NewAccount body, HttpServletRequest request, HttpServletResponse response) {
 		Account account = registerAccount.register(body.phone(), body.code(), body.password(), body.displayName(),
-				body.language());
+				body.language(), body.consents().stream().map(Consent::toApplication).toList());
 		session.start(account, request, response);
 		return Me.of(account);
 	}

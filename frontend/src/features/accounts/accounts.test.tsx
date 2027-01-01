@@ -37,6 +37,8 @@ describe('sign-up', () => {
     await userEvent.type(screen.getByLabelText('Password'), 'long enough 1')
     await userEvent.click(screen.getByRole('radio', { name: 'සිංහල' }))
     await userEvent.click(screen.getByRole('checkbox', { name: 'I am 18 or older' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /^I agree to the terms/ }))
+    await userEvent.click(screen.getByRole('checkbox', { name: /^I agree that my data/ }))
     await click('Create account')
 
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Welcome, Nimali')
@@ -54,6 +56,11 @@ describe('sign-up', () => {
           password: 'long enough 1',
           language: 'si',
           adult: true,
+          // The words were in English, although the person wants Sinhala messages.
+          consents: [
+            { purpose: 'TERMS', textVersion: 1, language: 'en' },
+            { purpose: 'DATA_ABROAD', textVersion: 1, language: 'en' },
+          ],
         },
       },
     ])
@@ -71,6 +78,30 @@ describe('sign-up', () => {
     expect(adult).toHaveAccessibleDescription(/You must be 18 or older/)
     expect(adult).toHaveFocus()
     expect(screen.getByLabelText('Your name')).toHaveValue('Nimali')
+  })
+
+  it('ACC-8: every consent has its own box, unticked, and the terms can be read without leaving', async () => {
+    await openDetailsStep()
+
+    for (const name of [/^I agree to the terms/, /^I agree that my data/, /^Send me news and offers/]) {
+      expect(screen.getByRole('checkbox', { name })).not.toBeChecked()
+    }
+    expect(screen.getByRole('link', { name: /Read the terms/ })).toHaveAttribute('target', '_blank')
+  })
+
+  it('ACC-8: shows which needed consent is missing, and never asks for marketing', async () => {
+    backend.set('POST /api/v1/auth/register', invalid('consents'))
+    await openDetailsStep()
+    const abroad = screen.getByRole('checkbox', { name: /^I agree that my data/ })
+    await userEvent.click(screen.getByRole('checkbox', { name: /^I agree to the terms/ }))
+
+    await click('Create account')
+
+    await waitFor(() => expect(abroad).toBeInvalid())
+    expect(abroad).toHaveAccessibleDescription(/You need to agree to this/)
+    expect(abroad).toHaveFocus()
+    expect(screen.getByRole('checkbox', { name: /^I agree to the terms/ })).toBeValid()
+    expect(screen.getByRole('checkbox', { name: /^Send me news and offers/ })).toBeValid()
   })
 
   it('names a phone number that is wrong and stays on the first step', async () => {
@@ -255,9 +286,11 @@ describe('devices', () => {
     backend.set('GET /api/v1/me', { status: 200, body: me })
     backend.set('GET /api/v1/me/devices', { status: 200, body: [here, phone, unknown] })
     backend.set('DELETE /api/v1/me/devices/b2', { status: 204 })
-    open('/')
-    await userEvent.click(await screen.findByRole('link', { name: 'Devices' }))
+    open('/settings')
+    await userEvent.click(await screen.findByRole('link', { name: 'See where you are logged in' }))
 
+
+    await screen.findByRole('heading', { level: 1, name: 'Your devices' })
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(3))
     const [first, second, third] = screen.getAllByRole('listitem')
     expect(first).toHaveTextContent(/Chrome, Mac.*2026-12-31 01:30.*This device/) // the date in Colombo

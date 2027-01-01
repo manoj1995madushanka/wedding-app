@@ -14,6 +14,10 @@ _Avoid_: User, customer, login
 A browser in which a person confirmed a one-time code for their **Account**. For a year after the last login there, the password is enough.
 _Avoid_: Session (that is only one login on a **Device**), client, computer
 
+**Consent**:
+An **Account** holder's agreement to one use of their data, such as keeping it abroad. It records which text they read, and when they gave and withdrew it.
+_Avoid_: Permission, opt-in
+
 **Paid Member**:
 An **Account** holder whose **Membership** is active today.
 _Avoid_: Premium user, subscriber

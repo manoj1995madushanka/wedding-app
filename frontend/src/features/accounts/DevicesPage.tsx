@@ -1,33 +1,30 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate } from 'react-router'
 import { api } from '../../shared/api/client.ts'
 import type { components } from '../../shared/api/schema.d.ts'
 import { useErrorText } from '../../shared/api/useErrorText.ts'
+import { formatTime } from '../../shared/formatTime.ts'
 import { linkButtonClass } from '../../shared/ui/button.ts'
 import { Page } from '../../shared/ui/Page.tsx'
-import { useMe } from './useMe.ts'
+import { ForMembers } from './ForMembers.tsx'
 
 type Device = components['schemas']['MyDevice']
 
 const KEY = ['devices']
 
-/** Swedish writes 2026-12-30 10:00, which everybody can read. Chrome has no month names in Sinhala. */
-const timeFormat = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Colombo' })
-
 /** Where the person is logged in, and a button to end each login (ACC-7). */
 export function DevicesPage() {
   const { t } = useTranslation('accounts')
-  const { data: me } = useMe()
-  if (me === null) {
-    return <Navigate to="/log-in" replace />
-  }
   return (
-    <Page title={t('devices.title')}>
-      <p>{t('devices.text')}</p>
-      {me && <DeviceList />}
-    </Page>
+    <ForMembers>
+      {() => (
+        <Page title={t('devices.title')}>
+          <p>{t('devices.text')}</p>
+          <DeviceList />
+        </Page>
+      )}
+    </ForMembers>
   )
 }
 
@@ -64,7 +61,7 @@ function DeviceList() {
 function DeviceItem({ device, pending, onEnd }: { device: Device; pending: boolean; onEnd: () => void }) {
   const { t } = useTranslation('accounts')
   const name = [device.browser, device.system].filter(Boolean).join(', ') || t('devices.unknown')
-  const time = timeFormat.format(new Date(device.loggedInAt))
+  const time = formatTime(device.loggedInAt)
   return (
     <li className="py-3">
       <p className="font-semibold text-ink">{name}</p>

@@ -104,7 +104,8 @@ function NewDeviceStep({ login, onOtherNumber }: { login: Login; onOtherNumber: 
     <Page title={t('newDevice.title')}>
       <p>{t('newDevice.why')}</p>
       <CodeForm
-        phone={login.phone}
+        channel="sms"
+        destination={login.phone}
         pending={logIn.isPending}
         sending={sendAgain.isPending}
         sentAgain={codeWasSent(sendAgain.error)}
@@ -114,7 +115,7 @@ function NewDeviceStep({ login, onOtherNumber }: { login: Login; onOtherNumber: 
           logIn.reset()
           sendAgain.mutate(login)
         }}
-        onOtherNumber={onOtherNumber}
+        onOther={onOtherNumber}
       />
     </Page>
   )

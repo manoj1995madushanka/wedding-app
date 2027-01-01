@@ -3,6 +3,8 @@ package com.weddingapp.accounts.application;
 import com.weddingapp.accounts.domain.Account;
 import com.weddingapp.accounts.domain.Accounts;
 import com.weddingapp.accounts.domain.CodePurpose;
+import com.weddingapp.accounts.domain.Destination;
+import com.weddingapp.accounts.domain.EmailAddress;
 import com.weddingapp.accounts.domain.OneTimeCode;
 import com.weddingapp.accounts.domain.OneTimeCodes;
 import com.weddingapp.notification.NotificationApi;
@@ -15,17 +17,18 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
+import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/** Sends a one-time code by SMS, but not too many (ACC-4). An SMS costs money. */
+/** Sends a one-time code by SMS or email, but not too many (ACC-4). An SMS costs money. */
 @Component
 public class SendCode {
 
-	private static final int MOST_PER_PHONE_AND_HOUR = 3;
-	private static final int MOST_PER_PHONE_AND_DAY = 10;
+	private static final int MOST_PER_DESTINATION_AND_HOUR = 3;
+	private static final int MOST_PER_DESTINATION_AND_DAY = 10;
 	private static final int MOST_PER_NETWORK_AND_HOUR = 20;
 	private static final Logger log = LoggerFactory.getLogger(SendCode.class);
 
@@ -55,18 +58,29 @@ public class SendCode {
 	 */
 	public void send(PhoneNumber phone, CodePurpose purpose, Locale language, String network) {
 		Languages.require(language, notifications);
+		send(Destination.of(phone), purpose, network, digits -> sendSms(phone, purpose, digits, language), "SMS_NOT_SENT");
+	}
+
+	/** @param network where the request came from */
+	void sendByEmail(EmailAddress email, Locale language, String network) {
+		send(Destination.of(email), CodePurpose.EMAIL_ADDRESS, network,
+				digits -> notifications.sendEmailCode(email.value(), digits, language), "EMAIL_NOT_SENT");
+	}
+
+	private void send(Destination destination, CodePurpose purpose, String network, Consumer<String> message,
+			String failure) {
 		String digits = String.format(Locale.ROOT, "%06d", random.nextInt(1_000_000));
 		OneTimeCode code = OneTimeCode.create(digits, hashes, clock.instant());
 		transaction.executeWithoutResult(status -> {
-			refuseTooMany(phone, network);
-			codes.add(code, phone, purpose, network);
+			refuseTooMany(destination, network);
+			codes.add(code, destination, purpose, network);
 		});
 		try {
-			sendSms(phone, purpose, digits, language);
+			message.accept(digits);
 		} catch (RuntimeException ex) {
-			log.error("The SMS with a code was not sent", ex);
+			log.error("A code was not sent: {}", failure, ex);
 			transaction.executeWithoutResult(status -> codes.remove(code));
-			throw new DomainException(Kind.UNAVAILABLE, "SMS_NOT_SENT");
+			throw new DomainException(Kind.UNAVAILABLE, failure);
 		}
 	}
 
@@ -83,11 +97,11 @@ public class SendCode {
 		}
 	}
 
-	private void refuseTooMany(PhoneNumber phone, String network) {
+	private void refuseTooMany(Destination destination, String network) {
 		Instant hourAgo = clock.instant().minus(Duration.ofHours(1));
 		Instant dayAgo = clock.instant().minus(Duration.ofDays(1));
-		if (codes.countFor(phone, hourAgo) >= MOST_PER_PHONE_AND_HOUR
-				|| codes.countFor(phone, dayAgo) >= MOST_PER_PHONE_AND_DAY
+		if (codes.countFor(destination, hourAgo) >= MOST_PER_DESTINATION_AND_HOUR
+				|| codes.countFor(destination, dayAgo) >= MOST_PER_DESTINATION_AND_DAY
 				|| codes.countFrom(network, hourAgo) >= MOST_PER_NETWORK_AND_HOUR) {
 			throw new DomainException(Kind.TOO_MANY, "TOO_MANY_CODES");
 		}

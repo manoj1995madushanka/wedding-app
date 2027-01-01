@@ -2,6 +2,7 @@ package com.weddingapp.accounts.infrastructure;
 
 import com.weddingapp.accounts.domain.Account;
 import com.weddingapp.accounts.domain.Accounts;
+import com.weddingapp.accounts.domain.EmailAddress;
 import com.weddingapp.shared.AccountId;
 import com.weddingapp.shared.KeyedHash;
 import com.weddingapp.shared.PhoneNumber;
@@ -13,11 +14,13 @@ import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.encrypt.BytesEncryptor;
 import org.springframework.stereotype.Repository;
 
-/** Encrypts the phone number, and finds an account by the hash of it. */
+/** Encrypts the phone number and email address, and compares them by their hashes. */
 @Repository
 class JdbcAccounts implements Accounts {
 
@@ -42,7 +45,7 @@ class JdbcAccounts implements Accounts {
 				VALUES (:id, :phone, :phoneHash, :passwordHash, :displayName, :language, :adult, 0, :now, :now)
 				ON CONFLICT (phone_hash) DO NOTHING""")
 			.param("id", account.id().value())
-			.param("phone", encryptor.encrypt(account.phone().value().getBytes(StandardCharsets.UTF_8)))
+			.param("phone", encrypt(account.phone().value()))
 			.param("phoneHash", hash(account.phone()))
 			.param("passwordHash", account.passwordHash())
 			.param("displayName", account.displayName())
@@ -80,12 +83,53 @@ class JdbcAccounts implements Accounts {
 			.update();
 	}
 
+	@Override
+	public void saveLanguage(Account account) {
+		jdbc.sql("""
+				UPDATE accounts.account SET language = :language, version = version + 1, updated_at = :now
+				WHERE id = :id""")
+			.param("id", account.id().value())
+			.param("language", account.language().toLanguageTag())
+			.param("now", OffsetDateTime.now(clock))
+			.update();
+	}
+
+	/** The unique constraint decides who is first. */
+	@Override
+	public boolean saveEmail(Account account) {
+		EmailAddress email = account.email();
+		try {
+			jdbc.sql("""
+					UPDATE accounts.account SET email = CAST(:email AS bytea), email_hash = CAST(:emailHash AS bytea),
+					  version = version + 1, updated_at = :now
+					WHERE id = :id""")
+				.param("id", account.id().value())
+				.param("email", email == null ? null : encrypt(email.value()))
+				.param("emailHash", email == null ? null : hashes.of("email", email.comparable()))
+				.param("now", OffsetDateTime.now(clock))
+				.update();
+			return true;
+		} catch (DuplicateKeyException ex) {
+			return false;
+		}
+	}
+
 	private Account read(ResultSet row, int number) throws SQLException {
+		String email = decrypt(row.getBytes("email"));
 		return new Account(new AccountId(row.getObject("id", UUID.class)),
-				new PhoneNumber(new String(encryptor.decrypt(row.getBytes("phone")), StandardCharsets.UTF_8)),
+				new PhoneNumber(decrypt(row.getBytes("phone"))),
 				row.getString("password_hash"), row.getString("display_name"),
 				Locale.forLanguageTag(row.getString("language")),
+				email == null ? null : new EmailAddress(email),
 				row.getObject("adult_confirmed_at", OffsetDateTime.class).toInstant());
+	}
+
+	private byte[] encrypt(String text) {
+		return encryptor.encrypt(text.getBytes(StandardCharsets.UTF_8));
+	}
+
+	private @Nullable String decrypt(byte @Nullable [] saved) {
+		return saved == null ? null : new String(encryptor.decrypt(saved), StandardCharsets.UTF_8);
 	}
 
 	private byte[] hash(PhoneNumber phone) {

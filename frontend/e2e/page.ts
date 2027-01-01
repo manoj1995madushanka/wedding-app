@@ -5,7 +5,7 @@ import { expect, type Page, test as base } from '@playwright/test'
 const folder = new URL('../src/i18n/', import.meta.url)
 export const languages = readdirSync(folder, { withFileTypes: true })
   .filter((entry) => entry.isDirectory())
-  .map(({ name: code }) => ({ code, texts: read(code, 'common'), accounts: read(code, 'accounts') }))
+  .map(({ name: code }) => ({ code, texts: read(code, 'common'), accounts: read(code, 'accounts'), notifications: read(code, 'notifications') }))
 
 function read(code: string, file: string) {
   return JSON.parse(readFileSync(new URL(`${code}/${file}.json`, folder), 'utf8'))

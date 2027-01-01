@@ -164,7 +164,7 @@ Every table has `created_at`, `updated_at` and, for aggregates, `version`.
 | --- | --- |
 | In-app | Everything |
 | Email | Everything except one-time codes for phone verification; can be switched off per type |
-| SMS | One-time codes, candidate confirmation, new access requests (at most one SMS a day). Somebody who signs up with a number that already has an account gets an SMS that says so in place of a code |
+| SMS | One-time codes, candidate confirmation, new access requests (at most one SMS a day). Somebody who signs up with a number that already has an account gets an SMS that says so in place of a code, and so does somebody who resets the password of a number without an account |
 
 SMS costs money, so nothing else uses it. SMS and email never contain a partner's name, photo or religion. They say, for example, "You have a new request" with a link. The SMS sender is an interface; development prints messages to the log.
 
@@ -173,7 +173,7 @@ SMS costs money, so nothing else uses it. SMS and email never contain a partner'
 - `values` hold ids, amounts and dates, never a name or anything else about another person. It would stay after that person's account is erased.
 - The daily SMS limit counts calendar days in Colombo time, for each account and template.
 - `notify` belongs in the caller's transaction. Email and SMS go out after it. If one fails, it is retried like any event for three days, and then only the app shows the message.
-- `sendCode`, `sendAlreadyRegistered` and `askCandidate` send an SMS to a phone number, not to an account. They send at once and throw if that fails.
+- `sendCode`, `sendAlreadyRegistered`, `sendNoAccount` and `askCandidate` send an SMS to a phone number, not to an account. They send at once and throw if that fails.
 - `accounts` calls `saveRecipient` when an account is created or its phone, email or language changes, and `forget` when it is erased. Only a confirmed email address may be saved.
 - In-app messages are saved, but nothing shows them yet, because that needs a login. The list and the switches for emails come with [accounts](01-accounts.md).
 - The log-only SMS sender exists only in the `local` profile, because logs may not contain phone numbers or codes. Without it the backend does not start, so the site cannot go live before an SMS company is connected.

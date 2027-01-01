@@ -137,6 +137,147 @@ describe('sign-up', () => {
   })
 })
 
+async function openForgotPassword() {
+  backend.set('POST /api/v1/auth/codes', { status: 204 })
+  backend.set('POST /api/v1/auth/codes/check', { status: 204 })
+  open('/log-in')
+  await userEvent.click(await screen.findByRole('link', { name: 'Forgot your password?' }))
+  await userEvent.type(await screen.findByLabelText('Your mobile number'), '0771234567')
+  await click('Send code')
+  await userEvent.type(await screen.findByLabelText('Code from the SMS'), '123456')
+  await click('Continue')
+  return screen.findByLabelText('New password')
+}
+
+describe('password reset', () => {
+  it('ACC-7: saves a new password after a code, says that other devices are logged out, and logs in', async () => {
+    backend.set('POST /api/v1/auth/password-reset', { status: 200, body: me })
+
+    const password = await openForgotPassword()
+    expect(password).toHaveFocus()
+    expect(screen.getByText('You will be logged out on all other devices.')).toBeVisible()
+    await userEvent.type(password, 'another long one 2')
+    await click('Save and log in')
+
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Welcome, Nimali')
+    const destination = '0771234567'
+    expect(sent).toEqual([
+      { call: 'POST /api/v1/auth/codes', body: { destination, purpose: 'PASSWORD_RESET', language: 'en' } },
+      { call: 'POST /api/v1/auth/codes/check', body: { destination, purpose: 'PASSWORD_RESET', code: '123456' } },
+      {
+        call: 'POST /api/v1/auth/password-reset',
+        body: { phone: destination, code: '123456', newPassword: 'another long one 2' },
+      },
+    ])
+  })
+
+  it('ACC-1: names a new password that is too short', async () => {
+    backend.set('POST /api/v1/auth/password-reset', invalid('newPassword'))
+    const password = await openForgotPassword()
+
+    await userEvent.type(password, 'short{Enter}')
+
+    await waitFor(() => expect(password).toBeInvalid())
+    expect(password).toHaveAccessibleDescription(/10 to 200 characters/)
+    expect(password).toHaveFocus()
+  })
+
+  it('ACC-3: goes back to the code when it became too old', async () => {
+    backend.set('POST /api/v1/auth/password-reset', refused('CODE_NOT_VALID'))
+    await userEvent.type(await openForgotPassword(), 'another long one 2{Enter}')
+
+    expect(await screen.findByText('Step 2 of 3')).toBeVisible()
+    expect(screen.getByText(/This code is wrong or too old/)).toBeVisible()
+  })
+})
+
+async function logInOnNewDevice() {
+  backend.set('POST /api/v1/auth/login', refused('CODE_REQUIRED', 403))
+  open('/log-in')
+  await userEvent.type(await screen.findByLabelText('Your mobile number'), '0771234567')
+  await userEvent.type(screen.getByLabelText('Password'), 'long enough 1')
+  await click('Log in')
+  return screen.findByLabelText('Code from the SMS')
+}
+
+describe('login on a new device', () => {
+  const login = { phone: '0771234567', password: 'long enough 1' }
+
+  it('ACC-6: asks for the code after the password, then logs in', async () => {
+    const code = await logInOnNewDevice()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Confirm this device')
+    expect(screen.getByRole('alert')).toBeEmptyDOMElement()
+    expect(code).toHaveFocus()
+
+    backend.set('POST /api/v1/auth/login', refused('CODE_NOT_VALID'))
+    await userEvent.type(code, '000000{Enter}')
+    expect(await screen.findByText(/This code is wrong or too old/)).toBeVisible()
+
+    backend.set('POST /api/v1/auth/login', { status: 200, body: me })
+    await userEvent.clear(code)
+    await userEvent.type(code, '123 456{Enter}')
+
+    expect(await screen.findByText('Welcome, Nimali')).toBeVisible()
+    expect(sent.map(({ body }) => body)).toEqual([login, { ...login, code: '000000' }, { ...login, code: '123456' }])
+  })
+
+  it('ACC-6: sends another code, or says why not', async () => {
+    await logInOnNewDevice()
+
+    await click('Send a new code')
+    expect(await screen.findByText(/We sent another SMS/)).toBeVisible()
+    expect(sent.at(-1)!.body).toEqual(login)
+
+    backend.set('POST /api/v1/auth/login', refused('TOO_MANY_CODES', 429))
+    await click('Send a new code')
+    expect(await screen.findByText(/Wait an hour/)).toBeVisible()
+    expect(screen.queryByText(/We sent another SMS/)).not.toBeInTheDocument()
+  })
+
+  it('goes back to the login for another number', async () => {
+    await logInOnNewDevice()
+
+    await click('Use another number')
+
+    expect(screen.getByLabelText('Your mobile number')).toHaveValue('0771234567')
+    expect(screen.getByLabelText('Password')).toHaveValue('')
+  })
+})
+
+describe('devices', () => {
+  const here = { id: 'a1', browser: 'Chrome', system: 'Mac', loggedInAt: '2026-12-30T20:00:00Z', current: true }
+  const phone = { id: 'b2', browser: 'Safari', system: 'iPhone', loggedInAt: '2026-12-29T04:30:00Z', current: false }
+  const unknown = { id: 'c3', browser: null, system: null, loggedInAt: '2026-12-28T04:30:00Z', current: false }
+
+  it('ACC-7: shows where the person is logged in, and ends one', async () => {
+    backend.set('GET /api/v1/me', { status: 200, body: me })
+    backend.set('GET /api/v1/me/devices', { status: 200, body: [here, phone, unknown] })
+    backend.set('DELETE /api/v1/me/devices/b2', { status: 204 })
+    open('/')
+    await userEvent.click(await screen.findByRole('link', { name: 'Devices' }))
+
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(3))
+    const [first, second, third] = screen.getAllByRole('listitem')
+    expect(first).toHaveTextContent(/Chrome, Mac.*2026-12-31 01:30.*This device/) // the date in Colombo
+    expect(second).toHaveTextContent('Safari, iPhone')
+    expect(third).toHaveTextContent('Unknown device')
+    expect(screen.getAllByRole('button', { name: /^Log out: / })).toHaveLength(2)
+
+    backend.set('GET /api/v1/me/devices', { status: 200, body: [here, unknown] })
+    await userEvent.click(screen.getByRole('button', { name: /^Log out: Safari, iPhone/ }))
+
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2))
+    expect(screen.getByText('The device is logged out.')).toHaveFocus()
+    expect(sent).toEqual([{ call: 'DELETE /api/v1/me/devices/b2', body: '' }])
+  })
+
+  it('sends a visitor to the login', async () => {
+    const router = open('/devices')
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/log-in'))
+  })
+})
+
 describe('login', () => {
   it('logs in from the link in the header, and out again', async () => {
     backend.set('POST /api/v1/auth/login', { status: 200, body: me })

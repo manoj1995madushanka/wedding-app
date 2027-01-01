@@ -3,6 +3,7 @@ package com.weddingapp.accounts.web;
 import com.weddingapp.accounts.application.CheckCode;
 import com.weddingapp.accounts.application.LogIn;
 import com.weddingapp.accounts.application.RegisterAccount;
+import com.weddingapp.accounts.application.ResetPassword;
 import com.weddingapp.accounts.application.SendCode;
 import com.weddingapp.accounts.domain.Account;
 import com.weddingapp.accounts.domain.CodePurpose;
@@ -16,6 +17,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.Locale;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -23,7 +25,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Sign-up and login. These addresses are open to visitors, see {@link SecurityConfiguration}. */
+/** Sign-up, login and password reset. These addresses are open to visitors, see {@link SecurityConfiguration}. */
 @RestController
 @RequestMapping("/api/v1/auth")
 class AuthController {
@@ -34,21 +36,32 @@ class AuthController {
 	private final CheckCode checkCode;
 	private final RegisterAccount registerAccount;
 	private final LogIn logIn;
+	private final ResetPassword resetPassword;
 	private final LoginSession session;
 
 	AuthController(SendCode sendCode, CheckCode checkCode, RegisterAccount registerAccount, LogIn logIn,
-			LoginSession session) {
+			ResetPassword resetPassword, LoginSession session) {
 		this.sendCode = sendCode;
 		this.checkCode = checkCode;
 		this.registerAccount = registerAccount;
 		this.logIn = logIn;
+		this.resetPassword = resetPassword;
 		this.session = session;
 	}
 
-	record NewCode(@NotNull PhoneNumber destination, @NotNull CodePurpose purpose, @NotNull Locale language) {
+	/** A code for a new device is not here, because it needs the password. The login sends and checks it. */
+	enum Purpose {
+		SIGN_UP, PASSWORD_RESET;
+
+		CodePurpose toDomain() {
+			return CodePurpose.valueOf(name());
+		}
 	}
 
-	record TypedCode(@NotNull PhoneNumber destination, @NotNull CodePurpose purpose,
+	record NewCode(@NotNull PhoneNumber destination, @NotNull Purpose purpose, @NotNull Locale language) {
+	}
+
+	record TypedCode(@NotNull PhoneNumber destination, @NotNull Purpose purpose,
 			@NotNull @Pattern(regexp = SIX_DIGITS) String code) {
 	}
 
@@ -58,19 +71,25 @@ class AuthController {
 			@NotNull Locale language, @AssertTrue boolean adult) {
 	}
 
-	record Login(@NotNull PhoneNumber phone, @NotBlank @Size(max = 200) String password) {
+	/** @param code only for a new device, after the answer {@code CODE_REQUIRED} */
+	record Login(@NotNull PhoneNumber phone, @NotBlank @Size(max = 200) String password,
+			@Nullable @Pattern(regexp = SIX_DIGITS) String code) {
+	}
+
+	record NewPassword(@NotNull PhoneNumber phone, @NotNull @Pattern(regexp = SIX_DIGITS) String code,
+			@NotBlank @Size(min = 10, max = 200) String newPassword) {
 	}
 
 	@PostMapping("/codes")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void sendCode(@Valid @RequestBody NewCode body, HttpServletRequest request) {
-		sendCode.send(body.destination(), body.purpose(), body.language(), NetworkAddress.of(request));
+		sendCode.send(body.destination(), body.purpose().toDomain(), body.language(), NetworkAddress.of(request));
 	}
 
 	@PostMapping("/codes/check")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void checkCode(@Valid @RequestBody TypedCode body) {
-		checkCode.check(body.destination(), body.purpose(), body.code());
+		checkCode.check(body.destination(), body.purpose().toDomain(), body.code());
 	}
 
 	/** Also logs the person in. */
@@ -79,14 +98,23 @@ class AuthController {
 	Me register(@Valid @RequestBody NewAccount body, HttpServletRequest request, HttpServletResponse response) {
 		Account account = registerAccount.register(body.phone(), body.code(), body.password(), body.displayName(),
 				body.language());
-		session.start(account.id(), request, response);
+		session.start(account, request, response);
 		return Me.of(account);
 	}
 
 	@PostMapping("/login")
 	Me logIn(@Valid @RequestBody Login body, HttpServletRequest request, HttpServletResponse response) {
-		Account account = logIn.logIn(body.phone(), body.password(), NetworkAddress.of(request));
-		session.start(account.id(), request, response);
+		Account account = logIn.logIn(body.phone(), body.password(), body.code(), LoginSession.deviceToken(request),
+				NetworkAddress.of(request));
+		session.start(account, request, response);
+		return Me.of(account);
+	}
+
+	/** Also logs the person in, and logs out every other device. */
+	@PostMapping("/password-reset")
+	Me resetPassword(@Valid @RequestBody NewPassword body, HttpServletRequest request, HttpServletResponse response) {
+		Account account = resetPassword.reset(body.phone(), body.code(), body.newPassword());
+		session.start(account, request, response);
 		return Me.of(account);
 	}
 

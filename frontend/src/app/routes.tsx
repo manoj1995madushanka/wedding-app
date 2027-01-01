@@ -16,6 +16,11 @@ export const routes: RouteObject[] = [
           { index: true, Component: HomePage },
           { path: 'sign-up', lazy: async () => ({ Component: (await import('../features/accounts/SignUpPage.tsx')).SignUpPage }) },
           { path: 'log-in', lazy: async () => ({ Component: (await import('../features/accounts/LogInPage.tsx')).LogInPage }) },
+          {
+            path: 'forgot-password',
+            lazy: async () => ({ Component: (await import('../features/accounts/ForgotPasswordPage.tsx')).ForgotPasswordPage }),
+          },
+          { path: 'devices', lazy: async () => ({ Component: (await import('../features/accounts/DevicesPage.tsx')).DevicesPage }) },
           { path: '*', Component: NotFoundPage },
         ],
       },

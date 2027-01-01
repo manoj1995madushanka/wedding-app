@@ -10,6 +10,9 @@
   "ALREADY_REGISTERED": {
     "sms": "You already have an account on Wedding App with this number. Log in: {{link}}"
   },
+  "NO_ACCOUNT": {
+    "sms": "There is no account on Wedding App with this number. Sign up: {{link}}"
+  },
   "CANDIDATE_CONFIRMATION": {
     "sms": "Somebody made a profile for you on Wedding App. Agree or refuse: {{link}}"
   }

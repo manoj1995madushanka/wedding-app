@@ -12,4 +12,9 @@ public interface Accounts {
 	Optional<Account> find(AccountId id);
 
 	Optional<Account> find(PhoneNumber phone);
+
+	/** Others who lock or change this account wait until the transaction ends. */
+	Optional<Account> findAndLock(AccountId id);
+
+	void savePassword(Account account);
 }

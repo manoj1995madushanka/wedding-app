@@ -4,32 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import com.weddingapp.IntegrationTest;
-import com.weddingapp.ScheduledJobs;
 import com.weddingapp.TestBrowser;
 import com.weddingapp.TestBrowser.Answer;
-import com.weddingapp.TestClock;
-import com.weddingapp.TestSms;
 import com.weddingapp.notification.NotificationApi;
 import com.weddingapp.notification.Template;
 import com.weddingapp.shared.AccountId;
-import com.weddingapp.shared.KeyedHash;
 import com.weddingapp.shared.PhoneNumber;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.IntStream;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,49 +25,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.ResponseCookie;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.test.web.servlet.client.RestTestClient;
 
 /** docs/specs/01-accounts.md, build step 1. Each name starts with the rule it shows. */
 @IntegrationTest
 @ExtendWith(OutputCaptureExtension.class)
-class SignUpAndLogInTest {
-
-	private static final String PASSWORD = "long enough 1";
-	private static final Pattern SIX_DIGITS = Pattern.compile("\\b[0-9]{6}\\b");
-
-	@Autowired
-	RestTestClient client;
-
-	@Autowired
-	TestSms sms;
-
-	@Autowired
-	TestClock clock;
-
-	@Autowired
-	ScheduledJobs jobs;
-
-	@Autowired
-	JdbcClient jdbc;
+class SignUpAndLogInTest extends AccountsTest {
 
 	@Autowired
 	NotificationApi notifications;
-
-	@Autowired
-	KeyedHash hashes;
-
-	private final PhoneNumber phone = newPhone();
-	private TestBrowser browser;
-
-	/** All tests come from the same network address, so they would use up each other's limits. */
-	@BeforeEach
-	void setUp() {
-		browser = new TestBrowser(client);
-		sms.failNext(0);
-		jdbc.sql("DELETE FROM accounts.one_time_code").update();
-		jdbc.sql("DELETE FROM accounts.failed_login").update();
-	}
 
 	@Test
 	void acc1_signsUpWithACodeAndIsLoggedIn() {
@@ -369,9 +320,10 @@ class SignUpAndLogInTest {
 		browser = new TestBrowser(client);
 		assertThat(browser.get("/api/v1/me").status()).isEqualTo(401);
 
-		assertThat(login(phone, PASSWORD).json().get("phone").asString()).isEqualTo(phone.value());
+		login(phone, PASSWORD);
+		assertThat(login(phone, PASSWORD, lastCode(phone)).json().get("phone").asString()).isEqualTo(phone.value());
 		assertThat(browser.get("/api/v1/me").status()).isEqualTo(200);
-		ResponseCookie session = browser.cookie("JSESSIONID");
+		ResponseCookie session = browser.cookie("SESSION");
 
 		assertThat(browser.post("/api/v1/auth/logout", "").status()).isEqualTo(204);
 		browser.setCookie(session);
@@ -395,11 +347,11 @@ class SignUpAndLogInTest {
 	@Test
 	void loginStartsANewSessionWithASafeCookie() {
 		signUp(phone);
-		ResponseCookie before = browser.cookie("JSESSIONID");
+		ResponseCookie before = browser.cookie("SESSION");
 
 		login(phone, PASSWORD);
 
-		ResponseCookie after = browser.cookie("JSESSIONID");
+		ResponseCookie after = browser.cookie("SESSION");
 		assertThat(after.getValue()).isNotEqualTo(before.getValue());
 		assertThat(after.isHttpOnly()).isTrue();
 		assertThat(after.isSecure()).isTrue();
@@ -457,76 +409,8 @@ class SignUpAndLogInTest {
 			.doesNotContain(phone.value(), phone.value().substring(3), code, PASSWORD, "Perera", "wrong password");
 	}
 
-	private void signUp(PhoneNumber number) {
-		askForCode(number);
-		assertThat(register(number, lastCode(number)).status()).isEqualTo(201);
-	}
-
-	private Answer askForCode(PhoneNumber number) {
-		return browser.post("/api/v1/auth/codes", codeRequest(number));
-	}
-
-	private Answer check(PhoneNumber number, String code) {
-		return browser.post("/api/v1/auth/codes/check", typed(number, code));
-	}
-
-	private Answer register(PhoneNumber number, String code) {
-		return browser.post("/api/v1/auth/register", registration(number, code));
-	}
-
-	private Answer login(PhoneNumber number, String password) {
-		return browser.post("/api/v1/auth/login", """
-				{"phone": "%s", "password": "%s"}""".formatted(number.value(), password));
-	}
-
-	private static String codeRequest(PhoneNumber number) {
-		return """
-				{"destination": "%s", "purpose": "SIGN_UP", "language": "en"}""".formatted(number.value());
-	}
-
-	private static String typed(PhoneNumber number, String code) {
-		return """
-				{"destination": "%s", "purpose": "SIGN_UP", "code": "%s"}""".formatted(number.value(), code);
-	}
-
-	private static String registration(PhoneNumber number, String code) {
-		return """
-				{"phone": "%s", "code": "%s", "password": "%s", "displayName": "නිමාලි Perera", "language": "en", "adult": true}"""
-			.formatted(number.value(), code, PASSWORD);
-	}
-
-	private String lastCode(PhoneNumber number) {
-		Matcher code = SIX_DIGITS.matcher(sms.sentTo(number).getLast());
-		assertThat(code.find()).isTrue();
-		return code.group();
-	}
-
-	private static String another(String code) {
-		return code.equals("000000") ? "000001" : "000000";
-	}
-
-	private int accountsWith(PhoneNumber number) {
-		return jdbc.sql("SELECT count(*) FROM accounts.account WHERE phone_hash = ?").param(hashes.of("phone", number.value()))
-			.query(Integer.class).single();
-	}
-
-	private static PhoneNumber newPhone() {
-		return new PhoneNumber("+9477" + ThreadLocalRandom.current().nextInt(1_000_000, 10_000_000));
-	}
-
 	private static String hex(String text) {
 		return HexFormat.of().formatHex(text.getBytes(StandardCharsets.UTF_8));
-	}
-
-	private static List<Answer> atOnce(int people, Callable<Answer> call) throws Exception {
-		try (ExecutorService threads = Executors.newFixedThreadPool(people)) {
-			List<Future<Answer>> calls = IntStream.range(0, people).mapToObj(i -> threads.submit(call)).toList();
-			List<Answer> answers = new ArrayList<>();
-			for (Future<Answer> one : calls) {
-				answers.add(one.get());
-			}
-			return answers;
-		}
 	}
 
 	private int savedTries() {

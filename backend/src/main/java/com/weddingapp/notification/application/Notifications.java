@@ -66,6 +66,11 @@ class Notifications implements NotificationApi {
 	}
 
 	@Override
+	public void sendNoAccount(PhoneNumber phone, Locale language) {
+		sms.send(phone, texts.noAccountSms(language));
+	}
+
+	@Override
 	public void askCandidate(PhoneNumber phone, String path, Locale language) {
 		sms.send(phone, texts.candidateSms(path, language));
 	}

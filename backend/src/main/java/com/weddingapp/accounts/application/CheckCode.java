@@ -39,6 +39,17 @@ public class CheckCode {
 		}
 	}
 
+	/**
+	 * Checks again and closes the code, so that it works only once. Call this after {@link #check}, in the transaction that
+	 * does what the code allows: if that fails, the code stays open.
+	 */
+	void use(PhoneNumber phone, CodePurpose purpose, String digits) {
+		OneTimeCode code = codes.newest(phone, purpose)
+			.filter(newest -> newest.isOpen(clock.instant()) && newest.matches(digits, hashes))
+			.orElseThrow(CheckCode::notValid);
+		codes.save(code.used(clock.instant()));
+	}
+
 	static DomainException notValid() {
 		return new DomainException(Kind.INVALID, "CODE_NOT_VALID");
 	}

@@ -10,6 +10,8 @@ type Answer = { status: number; body?: object }
 
 const VISITOR: Answer = { status: 401, body: { code: 'UNAUTHORIZED' } }
 
+const LOGINS = ['login', 'register', 'password-reset'].map((call) => `POST /api/v1/auth/${call}`)
+
 /** Answers of the backend for tests, such as `'POST /api/v1/auth/login'`. Without one, a call gets a 404. */
 export const backend = new Map<string, Answer>()
 
@@ -27,7 +29,7 @@ beforeEach(async () => {
       sent.push({ call, body: text && JSON.parse(text) })
     }
     // The real server knows from now on who is logged in, and the pages ask it again.
-    const login = ['POST /api/v1/auth/login', 'POST /api/v1/auth/register'].includes(call) ? backend.get(call) : undefined
+    const login = LOGINS.includes(call) ? backend.get(call) : undefined
     if (login && login.status < 300) {
       backend.set('GET /api/v1/me', { ...login, status: 200 })
     }

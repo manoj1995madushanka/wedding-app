@@ -46,6 +46,10 @@ public final class MessageTexts {
 		return withLink(text("ALREADY_REGISTERED", "sms", language), "/log-in");
 	}
 
+	public String noAccountSms(Locale language) {
+		return withLink(text("NO_ACCOUNT", "sms", language), "/sign-up");
+	}
+
 	public String candidateSms(String path, Locale language) {
 		return withLink(text("CANDIDATE_CONFIRMATION", "sms", language), path);
 	}

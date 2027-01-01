@@ -63,6 +63,23 @@ class JdbcAccounts implements Accounts {
 			.query(this::read).optional();
 	}
 
+	@Override
+	public Optional<Account> findAndLock(AccountId id) {
+		return jdbc.sql("SELECT * FROM accounts.account WHERE id = :id FOR UPDATE").param("id", id.value())
+			.query(this::read).optional();
+	}
+
+	@Override
+	public void savePassword(Account account) {
+		jdbc.sql("""
+				UPDATE accounts.account SET password_hash = :passwordHash, version = version + 1, updated_at = :now
+				WHERE id = :id""")
+			.param("id", account.id().value())
+			.param("passwordHash", account.passwordHash())
+			.param("now", OffsetDateTime.now(clock))
+			.update();
+	}
+
 	private Account read(ResultSet row, int number) throws SQLException {
 		return new Account(new AccountId(row.getObject("id", UUID.class)),
 				new PhoneNumber(new String(encryptor.decrypt(row.getBytes("phone")), StandardCharsets.UTF_8)),

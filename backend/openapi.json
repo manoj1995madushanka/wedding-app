@@ -129,6 +129,44 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/auth/password-reset" : {
+      "post" : {
+        "operationId" : "resetPassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewPassword"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "auth-controller" ]
+      }
+    },
     "/api/v1/auth/register" : {
       "post" : {
         "operationId" : "register",
@@ -261,6 +299,67 @@
         },
         "tags" : [ "me-controller" ]
       }
+    },
+    "/api/v1/me/devices" : {
+      "get" : {
+        "operationId" : "devices",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MyDevice"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "me-controller" ]
+      }
+    },
+    "/api/v1/me/devices/{id}" : {
+      "delete" : {
+        "operationId" : "endDevice",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "me-controller" ]
+      }
     }
   },
   "components" : {
@@ -280,6 +379,10 @@
       "Login" : {
         "type" : "object",
         "properties" : {
+          "code" : {
+            "type" : [ "string", "null" ],
+            "pattern" : "[0-9]{6}"
+          },
           "password" : {
             "type" : "string",
             "maxLength" : 200,
@@ -309,6 +412,29 @@
           }
         },
         "required" : [ "displayName", "id", "language", "phone" ]
+      },
+      "MyDevice" : {
+        "type" : "object",
+        "properties" : {
+          "browser" : {
+            "type" : [ "string", "null" ]
+          },
+          "current" : {
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "loggedInAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "system" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "current", "id", "loggedInAt" ]
       },
       "NewAccount" : {
         "type" : "object",
@@ -350,10 +476,28 @@
           },
           "purpose" : {
             "type" : "string",
-            "enum" : [ "SIGN_UP" ]
+            "enum" : [ "SIGN_UP", "PASSWORD_RESET" ]
           }
         },
         "required" : [ "destination", "language", "purpose" ]
+      },
+      "NewPassword" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "pattern" : "[0-9]{6}"
+          },
+          "newPassword" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 10
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "newPassword", "phone" ]
       },
       "Problem" : {
         "type" : "object",
@@ -398,7 +542,7 @@
           },
           "purpose" : {
             "type" : "string",
-            "enum" : [ "SIGN_UP" ]
+            "enum" : [ "SIGN_UP", "PASSWORD_RESET" ]
           }
         },
         "required" : [ "code", "destination", "purpose" ]

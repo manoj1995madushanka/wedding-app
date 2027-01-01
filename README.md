@@ -53,6 +53,9 @@ To sign up, enter any phone number that could exist, such as 077 123 4567. No SM
 SMS to +94771234567: Your Wedding App code is 123456. Never give it to anybody.
 ```
 
+Logging in on another browser, or in a private window, also needs a code from the log, and so does a password reset. Each
+number gets at most three codes an hour.
+
 ## Test the frontend
 
 ```sh

@@ -2,18 +2,16 @@
   "menu": {
     "signUp": "Sign up",
     "logIn": "Log in",
+    "devices": "Devices",
     "logOut": "Log out"
   },
   "welcome": "Welcome, {{name}}",
+  "steps": {
+    "step": "Step {{current}} of {{total}}",
+    "sendCode": "Send code"
+  },
   "signUp": {
     "title": "Create your account",
-    "step": "Step {{current}} of {{total}}",
-    "sendCode": "Send code",
-    "codeSent": "We sent an SMS to {{phone}}. The code works for 5 minutes.",
-    "checkCode": "Continue",
-    "newCode": "Send a new code",
-    "newCodeSent": "We sent another SMS. Only the newest code works.",
-    "otherNumber": "Use another number",
     "messageLanguage": "Language for SMS and emails",
     "adult": "I am 18 or older",
     "create": "Create account",
@@ -21,7 +19,28 @@
   },
   "logIn": {
     "title": "Log in",
-    "noAccount": "Do you not have an account yet?"
+    "noAccount": "Do you not have an account yet?",
+    "forgotPassword": "Forgot your password?"
+  },
+  "newDevice": {
+    "title": "Confirm this device",
+    "why": "You have not logged in on this device before, or not for a long time."
+  },
+  "forgotPassword": {
+    "title": "Choose a new password",
+    "otherDevices": "You will be logged out on all other devices.",
+    "save": "Save and log in",
+    "back": "Back to the login"
+  },
+  "devices": {
+    "title": "Your devices",
+    "text": "You are logged in on these devices. Log out every one that you do not know. It then needs your password and a new code.",
+    "unknown": "Unknown device",
+    "since": "Logged in: {{time}}",
+    "current": "This device",
+    "end": "Log out",
+    "endNamed": "Log out: {{name}}, {{time}}",
+    "ended": "The device is logged out."
   },
   "phone": {
     "label": "Your mobile number",
@@ -30,7 +49,12 @@
   },
   "code": {
     "label": "Code from the SMS",
-    "invalid": "Enter the 6 digits from the SMS."
+    "invalid": "Enter the 6 digits from the SMS.",
+    "sent": "We sent an SMS to {{phone}}. The code works for 5 minutes.",
+    "check": "Continue",
+    "sendNew": "Send a new code",
+    "sentAgain": "We sent another SMS. Only the newest code works.",
+    "otherNumber": "Use another number"
   },
   "name": {
     "label": "Your name",
@@ -38,6 +62,7 @@
   },
   "password": {
     "label": "Password",
+    "new": "New password",
     "hint": "At least 10 characters.",
     "invalid": "Choose a password with 10 to 200 characters.",
     "missing": "Enter your password.",

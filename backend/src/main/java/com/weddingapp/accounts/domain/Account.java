@@ -13,6 +13,10 @@ import java.util.Locale;
 public record Account(AccountId id, PhoneNumber phone, String passwordHash, String displayName, Locale language,
 		Instant adultConfirmedAt) {
 
+	public Account withPassword(String newHash) {
+		return new Account(id, phone, newHash, displayName, language, adultConfirmedAt);
+	}
+
 	/** Logs must not contain the rest. */
 	@Override
 	public String toString() {

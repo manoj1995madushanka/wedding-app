@@ -15,7 +15,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
-import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -51,6 +50,7 @@ public class SendCode {
 	/**
 	 * Does the same whether or not the number has an account (ACC-5). Only the SMS differs, and only its owner reads it.
 	 *
+	 * @param language for a number without an account. An account has its own
 	 * @param network where the request came from
 	 */
 	public void send(PhoneNumber phone, CodePurpose purpose, Locale language, String network) {
@@ -62,16 +62,24 @@ public class SendCode {
 			codes.add(code, phone, purpose, network);
 		});
 		try {
-			Optional<Account> owner = accounts.find(phone);
-			if (owner.isPresent()) {
-				notifications.sendAlreadyRegistered(phone, owner.get().language());
-			} else {
-				notifications.sendCode(phone, digits, language);
-			}
+			sendSms(phone, purpose, digits, language);
 		} catch (RuntimeException ex) {
 			log.error("The SMS with a code was not sent", ex);
 			transaction.executeWithoutResult(status -> codes.remove(code));
 			throw new DomainException(Kind.UNAVAILABLE, "SMS_NOT_SENT");
+		}
+	}
+
+	/** A code goes to a new number for a sign-up, and to a number with an account for anything else. */
+	private void sendSms(PhoneNumber phone, CodePurpose purpose, String digits, Locale language) {
+		Account owner = accounts.find(phone).orElse(null);
+		Locale spoken = owner == null ? language : owner.language();
+		if ((owner == null) == (purpose == CodePurpose.SIGN_UP)) {
+			notifications.sendCode(phone, digits, spoken);
+		} else if (owner != null) {
+			notifications.sendAlreadyRegistered(phone, spoken);
+		} else {
+			notifications.sendNoAccount(phone, spoken);
 		}
 	}
 

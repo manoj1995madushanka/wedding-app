@@ -2,6 +2,7 @@ package com.weddingapp;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Supplier;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseCookie;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
@@ -13,10 +14,17 @@ import tools.jackson.databind.json.JsonMapper;
 public class TestBrowser {
 
 	private final RestTestClient client;
+	private final String userAgent;
 	private final Map<String, ResponseCookie> cookies = new LinkedHashMap<>();
 
 	public TestBrowser(RestTestClient client) {
+		this(client, "Test");
+	}
+
+	/** @param userAgent how it introduces itself to the server */
+	public TestBrowser(RestTestClient client, String userAgent) {
 		this.client = client;
+		this.userAgent = userAgent;
 	}
 
 	/** @param json is empty when the answer has no content */
@@ -28,13 +36,15 @@ public class TestBrowser {
 	}
 
 	public Answer get(String uri) {
-		return keepCookies(client.get().uri(uri).cookies(all -> cookies.forEach((name, cookie) -> all.add(name, cookie.getValue())))
-			.exchange());
+		return keepCookies(prepare(client.get().uri(uri)).exchange());
 	}
 
 	public Answer post(String uri, String json) {
-		Answer answer = postOnce(uri, json);
-		return answer.code().equals("CSRF_INVALID") ? postOnce(uri, json) : answer;
+		return change(() -> prepare(client.post().uri(uri)).contentType(MediaType.APPLICATION_JSON).body(json).exchange());
+	}
+
+	public Answer delete(String uri) {
+		return change(() -> prepare(client.delete().uri(uri)).exchange());
 	}
 
 	public ResponseCookie cookie(String name) {
@@ -45,12 +55,18 @@ public class TestBrowser {
 		cookies.put(cookie.getName(), cookie);
 	}
 
-	private Answer postOnce(String uri, String json) {
+	/** The first refusal brings a new token, and the frontend tries again with that. */
+	private Answer change(Supplier<RestTestClient.ResponseSpec> call) {
+		Answer answer = keepCookies(call.get());
+		return answer.code().equals("CSRF_INVALID") ? keepCookies(call.get()) : answer;
+	}
+
+	private <S extends RestTestClient.RequestHeadersSpec<?>> S prepare(S request) {
 		ResponseCookie token = cookies.get("XSRF-TOKEN");
-		return keepCookies(client.post().uri(uri)
-			.cookies(all -> cookies.forEach((name, cookie) -> all.add(name, cookie.getValue())))
-			.header("X-XSRF-TOKEN", token == null ? "none" : token.getValue())
-			.contentType(MediaType.APPLICATION_JSON).body(json).exchange());
+		request.cookies(all -> cookies.forEach((name, cookie) -> all.add(name, cookie.getValue())))
+			.header("User-Agent", userAgent)
+			.header("X-XSRF-TOKEN", token == null ? "none" : token.getValue());
+		return request;
 	}
 
 	private Answer keepCookies(RestTestClient.ResponseSpec response) {

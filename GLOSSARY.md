@@ -10,6 +10,10 @@ One website for a Sri Lankan wedding: finding a partner, matching horoscopes, pl
 One person's login on the platform, identified by a verified phone number.
 _Avoid_: User, customer, login
 
+**Device**:
+A browser in which a person confirmed a one-time code for their **Account**. For a year after the last login there, the password is enough.
+_Avoid_: Session (that is only one login on a **Device**), client, computer
+
 **Paid Member**:
 An **Account** holder whose **Membership** is active today.
 _Avoid_: Premium user, subscriber

@@ -41,6 +41,12 @@ public interface NotificationApi {
 	void sendAlreadyRegistered(PhoneNumber phone, Locale language);
 
 	/**
+	 * Tells the owner of a phone number that it has no account. Takes the place of a code when somebody forgot the password
+	 * of an account that does not exist. Waits and throws like {@link #sendCode}.
+	 */
+	void sendNoAccount(PhoneNumber phone, Locale language);
+
+	/**
 	 * Asks a Candidate, who may not have an account, to agree to their Partner Profile. Waits and throws like
 	 * {@link #sendCode}, so call it from a listener for your own event, which is then tried again.
 	 *

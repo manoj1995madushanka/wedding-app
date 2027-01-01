@@ -22,5 +22,9 @@
   "EMAIL_TAKEN": "Another account already uses this email address. Use a different one.",
   "CONSENT_TEXT_OUTDATED": "We have changed one of these texts. Reload the page to read the new one.",
   "CONSENT_NEEDED": "You cannot have an account without this.",
-  "PASSWORD_NOT_CORRECT": "This password is not correct. Check it and try again."
+  "PASSWORD_NOT_CORRECT": "This password is not correct. Check it and try again.",
+  "SECOND_FACTOR_REQUIRED": "Enter the code from your authenticator app to continue.",
+  "SECOND_FACTOR_NOT_CORRECT": "This code is wrong, too old or already used. Wait for the next one in the app and try again.",
+  "TOO_MANY_WRONG_CODES": "Too many wrong codes. Wait an hour and try again.",
+  "ADMINISTRATOR_CANNOT_LEAVE": "You are an administrator. Ask the person who runs the server to take away this role first."
 }

@@ -22,6 +22,22 @@ _Avoid_: Permission, opt-in
 A ZIP file with everything saved about one **Account** holder, which they asked for with "Download my data".
 _Avoid_: Backup, dump, report
 
+**Data Request**:
+A **Data Export** that is still being prepared, or the deletion of an **Account** that has not happened yet. Each has a date by which it must be done.
+_Avoid_: Ticket, case, complaint
+
+**Administrator**:
+An **Account** holder who also works for the platform and may see what others saved there.
+_Avoid_: Admin user, moderator, staff, support
+
+**Second Factor**:
+The code from an authenticator app that an **Administrator** enters after the password.
+_Avoid_: One-time code (that comes by SMS or email), 2FA, PIN
+
+**Action Log**:
+The list of everything that **Administrators** did with other people's data, and why. Nobody can change it.
+_Avoid_: Audit trail, history, activity (that belongs to a **Wedding**)
+
 **Paid Member**:
 An **Account** holder whose **Membership** is active today.
 _Avoid_: Premium user, subscriber

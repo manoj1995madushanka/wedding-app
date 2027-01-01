@@ -12,8 +12,8 @@ Module `accounts`. Lets a person sign up with a phone number, log in, give and w
 
 **Account** (aggregate)
 - `phone` (verified, unique), `email` (optional, unique once verified), `passwordHash`, `displayName`, `adultConfirmedAt`, `language` (`en`, `si`), `deletionRequestedAt` (empty unless the person is deleting the account), `roles`, `status`
-- `status`: `ACTIVE`, `SUSPENDED`. An erased account has no row any more
-- `roles`: `MEMBER` (everyone), `VENDOR`, `ASTROLOGER`, `SUPPORT`, `ADMIN`. One account may hold several.
+- `status`: `ACTIVE`, `SUSPENDED`. An erased account has no row any more. The field comes with the first module that suspends somebody
+- `roles`: only `ADMIN` so far. `VENDOR`, `ASTROLOGER` and `SUPPORT` come with the modules that need them. One account may hold several. Everybody is a member, so that is not a role
 
 **ConsentRecord** (append only)
 - `accountId`, `purpose`, `textVersion`, `language`, `givenAt`, `withdrawnAt`
@@ -28,8 +28,20 @@ Module `accounts`. Lets a person sign up with a phone number, log in, give and w
 - At most one for each account. The content is a ZIP, encrypted in the database, because it holds the phone number and email address. It is deleted after seven days
 
 **Device**
-- `accountId`, `tokenHash`, `sessionHash`, `browser`, `system`, `loggedInAt`
+- `accountId`, `tokenHash`, `sessionHash`, `browser`, `system`, `loggedInAt`, `secondFactorAt`
 - A browser in which the person confirmed a code. It has a session while the person is logged in there. Two cookies hold the tokens: `SESSION` and `DEVICE`.
+
+**SecondFactor**
+- `accountId`, `key`, `lastStep`, `wrongTries`, `lastWrongAt`
+- Only administrators have one. The key is what the authenticator app knows too, and is encrypted in the database. `lastStep` is the time of the last code that was used, so that no code works twice
+
+**LoggedAction** (append only, the action log)
+- `action`, `administratorId`, `subjectId`, `reason`, `createdAt`
+- `administratorId` is empty for a command on the server, which the action shows, and once that account is erased. `subjectId` is the person whose data it was about
+
+**DataRequest** (not saved, but read from the accounts and data exports)
+- `kind`, `accountId`, `requestedAt`, `dueAt`
+- `kind`: `DOWNLOAD`, `DELETION`
 
 Events: `AccountRegistered`, `ConsentWithdrawn`, `AccountSuspended`, `AccountDeleted`.
 
@@ -52,6 +64,11 @@ Events: `AccountRegistered`, `ConsentWithdrawn`, `AccountSuspended`, `AccountDel
 | ACC-13 | Changing the phone number needs a code on the new number and a message to the old one. |
 | ACC-14 | After ten wrong passwords in an hour for one phone number, or a hundred from one network address, login is refused until an hour has passed since those tries. The right password or a password reset starts the count for the number again. |
 | ACC-15 | An email address is optional. It is saved only after a one-time code that was sent to it, and can be changed or removed at any time. Each address belongs to at most one account, and capital letters make no difference. That another account has it is said only to somebody who entered the right code. |
+| ACC-16 | Somebody becomes an administrator only through a command on the server, which needs the phone number of an existing account and a reason. Another command takes the role away, at once. Nothing on the website does either. For everybody else each administrator address answers `404`, like one that does not exist. An administrator cannot delete the account until the role is taken away, and an account that is being deleted cannot get the role. |
+| ACC-17 | Administrator pages need a second factor after the login: six digits from an authenticator app. They open the pages for 12 hours, only in this session. Without them an administrator sees only what every member sees. Each code works once. After five wrong codes in a row, every code is refused until an hour after the last wrong one. The command that gives the role shows the key for the app once. If the app is lost, a command makes a new key, and the old one stops working at once, also where its code was already entered. |
+| ACC-18 | Everything an administrator does with the data of others goes into the action log, and so does every command of ACC-16 and ACC-17: who, what, about whom, when and why. It is saved together with the action, so neither happens without the other. Nobody can change or delete an entry. When an account is erased, its entries stay, but without its id, and without the reason if they were about that person, because a reason can name them. "Download my data" shows people what was done with their data, when and why, but not by whom. |
+| ACC-19 | Administrators see every open data request, the one that is due first at the top: downloads that are still being prepared, due 24 hours after the request, and deletions, due 15 days after the request, which is the 14 days of ACC-11 and the night after them. A request past its date is marked as late. The list has the id of the account, but no name or contact details. Opening it is logged. It needs no reason. |
+| ACC-20 | For one request in the list, an administrator can see the name and phone number of the account holder after typing a reason. Once the request is done, this is no longer possible. |
 
 ## API
 
@@ -71,11 +88,15 @@ Events: `AccountRegistered`, `ConsentWithdrawn`, `AccountSuspended`, `AccountDel
 | `POST /me/data-export`, `GET /me/data-export` | Ask for a data download, or see how far it is: `{state, availableUntil}` with `NONE`, `PREPARING` or `READY` |
 | `GET /me/data-export/file` | The ZIP |
 | `POST /me/deletion`, `DELETE /me/deletion` | Delete the account: `{password}`, or undo. `GET /me` has the end of the 14 days in `deletionAt` |
-| `GET /admin/data-requests` | Open requests with due dates. Comes with the administrator role |
+| `POST /admin/second-factor` | `{code}` from the authenticator app. Opens the administrator calls in this session. Until then they answer `403` with `SECOND_FACTOR_REQUIRED` |
+| `GET /admin/data-requests?cursor=&limit=` | Open requests with due dates: `{items: [{kind, account, requestedAt, dueAt, late}], nextCursor}` |
+| `POST /admin/data-requests/{account}/holder` | `{reason}`. Answers `{displayName, phone}` |
 
 The calls for notifications are in [section 8 of the foundation](00-foundation.md).
 
-Public interface for other modules: `AccountsApi.findAccount(id)`, `hasConsent(id, purpose)`, `requireRole(id, role)`.
+Public interface for other modules: `AccountsApi.findAccount(id)`, `hasConsent(id, purpose)`, `requireRole(id, role)`. Each comes with the first module that needs it. No module needs `requireRole` for administrators: see [below](#what-each-later-module-must-do).
+
+Commands on the server, which the [README](../../README.md) shows: `--administrator=add`, `--administrator=new-key` and `--administrator=remove`, each with `--phone=` and `--reason=`.
 
 ## Screens
 
@@ -85,7 +106,8 @@ Public interface for other modules: `AccountsApi.findAccount(id)`, `hasConsent(i
 4. **Settings:** language of SMS and emails, email address, switches for emails (once there is an address), consents, devices, data download and account deletion. Every choice is saved at once. While the account is being deleted, one page to keep it replaces this and every other page of the person.
 5. **Your devices:** its own page, which the settings link to.
 6. **Notifications:** a list, newest first. The feature that sends a message adds the link to its page.
-7. **Terms and privacy notice:** open to visitors. A draft until the lawyer has checked it.
+7. **Data requests:** only for administrators, who have a link to it in the menu. Asks for the code of the authenticator app first, if that is needed.
+8. **Terms and privacy notice:** open to visitors. A draft until the lawyer has checked it.
 
 ## What each later module must do
 
@@ -96,6 +118,8 @@ A module that saves anything about people:
 3. Tests both. `DataDownloadAndDeletionTest` shows how, and searches every table, also new ones, for traces of an erased account. Add the module's data to it.
 
 The first module that shows a person to others also hides them as soon as the deletion is requested, and shows them again if it is undone. It adds what it needs for that to `accounts`.
+
+A module with work for administrators puts those calls under `/api/v1/admin/`. `SecurityConfiguration` opens that address only to administrators with their second factor, so the module checks nothing itself. It logs each action on personal data, in the transaction that does it. The first such module adds the call for that to `AccountsApi`.
 
 `notification` may not depend on `accounts`, so `accounts` calls `NotificationApi.dataOf` and `NotificationApi.forget` instead.
 
@@ -113,6 +137,11 @@ The first module that shows a person to others also hides them as soon as the de
 - **ACC-11:** Given deletion was requested 15 days ago, when the nightly job runs, then no table outside `membership` holds my account id, name or phone number.
 - **ACC-14:** Given ten wrong passwords this hour, when I enter the right one, then I get `429`, and after an hour it works again.
 - **ACC-15:** Given an address that another account uses, when I ask for a code, then the answer is the same as for any address. Only after the right code am I told that it is taken.
+- **ACC-16:** Given I am logged in without the role, when I open an administrator address, then I get `404`. After the command on the server it works, and after the command that takes the role away I get `404` again.
+- **ACC-17:** Given I am an administrator who just logged in, when I open the data requests, then I get `403` until I enter the code from my app, and again after 12 hours.
+- **ACC-18:** Given an administrator looked up my phone number, when I download my data, then I see when and why. When my account is erased, then the entry is still there, without my id and the reason.
+- **ACC-19:** Given a deletion that was requested 16 days ago and has not happened, when an administrator opens the list, then it is at the top and marked as late, without a name or phone number.
+- **ACC-20:** Given an open request, when an administrator asks for the phone number without a reason, then it is refused and nothing is logged. With a reason it is shown and logged.
 
 ## Build steps
 
@@ -120,7 +149,7 @@ The first module that shows a person to others also hides them as soon as the de
 2. **Done.** Sessions, devices, the code for a new device (ACC-6) and password reset. Sessions are in the database, so they survive a restart.
 3. **Done.** Consent records, with the boxes on the last step of the sign-up, and the settings screen, with the language, a confirmed email address (ACC-15) and the switches for emails. Also the list of in-app messages ([section 8](00-foundation.md)). `ConsentWithdrawn` and `hasConsent` come with the first module that needs them, and so does ACC-9.
 4. **Done.** Data download (ACC-10), and deletion through the `AccountDeleted` event (ACC-11). Every later module must [add its part](#what-each-later-module-must-do). ACC-12 comes with the wedding.
-5. Administrator role, second factor, the action log and `GET /admin/data-requests`.
+5. **Done.** Administrator role (ACC-16), second factor (ACC-17), the action log (ACC-18) and the data requests (ACC-19 and ACC-20). `SUSPENDED` and `AccountSuspended` come with the first module that suspends somebody.
 
 ## Open questions
 
@@ -135,4 +164,7 @@ The first module that shows a person to others also hides them as soon as the de
 | Anybody can use up the three codes an hour of somebody else's number, for example with the sign-up. Its owner then cannot reset the password or log in on a new device until the hour is over. Is that acceptable? | Yes. Devices that are already confirmed need no code. Watch how often `TOO_MANY_CODES` appears after launch |
 | How can somebody who is logged in change the password? | Log out and use "Forgot your password?". There is no other call yet |
 | The download is made in memory. Is that enough once people have many photos? | Yes. Each file is at most 10 MB and is saved smaller. Measure it when the first module adds photos |
+| How does somebody read the action log? | Only in the database, in `accounts.action_log`. There is no page for it yet |
+| How long is the action log kept? | Without an end. Ask the lawyer. The database refuses to delete entries, so a limit needs a migration |
+| Who tells an administrator that a request is late? | Nobody. They have to open the list |
 | Which pages do the three choices after sign-up open? | None exist yet, so the home page only greets the person. Each feature adds its choice |

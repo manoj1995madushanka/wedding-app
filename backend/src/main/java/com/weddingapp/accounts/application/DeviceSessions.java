@@ -65,7 +65,7 @@ public class DeviceSessions {
 			id = devices.find(checked.id(), browser.deviceToken()).map(Device::id).orElse(id);
 			devices.replaceToken(browser.deviceToken(), tokens.device());
 		}
-		devices.saveLoggedIn(new Device(id, checked.id(), browser.name(), browser.system(), clock.instant()),
+		devices.saveLoggedIn(new Device(id, checked.id(), browser.name(), browser.system(), clock.instant(), null),
 				tokens.device(), tokens.session());
 		return tokens;
 	}

@@ -8,6 +8,131 @@
     "url" : "/"
   } ],
   "paths" : {
+    "/api/v1/admin/data-requests" : {
+      "get" : {
+        "operationId" : "dataRequests",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "cursor",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        }, {
+          "in" : "query",
+          "name" : "limit",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 20,
+            "maximum" : 50,
+            "minimum" : 1
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DataRequestList"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "admin-controller" ]
+      }
+    },
+    "/api/v1/admin/data-requests/{account}/holder" : {
+      "post" : {
+        "operationId" : "showAccountHolder",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "account",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Reason"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountHolder"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "admin-controller" ]
+      }
+    },
+    "/api/v1/admin/second-factor" : {
+      "post" : {
+        "operationId" : "confirmSecondFactor",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppCode"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "admin-controller" ]
+      }
+    },
     "/api/v1/auth/codes" : {
       "post" : {
         "operationId" : "sendCode",
@@ -860,6 +985,28 @@
   },
   "components" : {
     "schemas" : {
+      "AccountHolder" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "phone" ]
+      },
+      "AppCode" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "pattern" : "[0-9]{6}"
+          }
+        },
+        "required" : [ "code" ]
+      },
       "Changes" : {
         "type" : "object",
         "properties" : {
@@ -911,6 +1058,21 @@
           }
         },
         "required" : [ "language", "textVersion" ]
+      },
+      "DataRequestList" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OpenDataRequest"
+            }
+          },
+          "nextCursor" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "items" ]
       },
       "EmailSwitch" : {
         "type" : "object",
@@ -1001,9 +1163,17 @@
           },
           "phone" : {
             "type" : "string"
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "ADMIN" ]
+            },
+            "uniqueItems" : true
           }
         },
-        "required" : [ "displayName", "id", "language", "phone" ]
+        "required" : [ "displayName", "id", "language", "phone", "roles" ]
       },
       "MyConsent" : {
         "type" : "object",
@@ -1163,6 +1333,31 @@
         },
         "required" : [ "items" ]
       },
+      "OpenDataRequest" : {
+        "type" : "object",
+        "properties" : {
+          "account" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "DELETION", "DOWNLOAD" ]
+          },
+          "late" : {
+            "type" : "boolean"
+          },
+          "requestedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "account", "dueAt", "kind", "late", "requestedAt" ]
+      },
       "Password" : {
         "type" : "object",
         "properties" : {
@@ -1204,6 +1399,17 @@
           }
         },
         "required" : [ "code", "status" ]
+      },
+      "Reason" : {
+        "type" : "object",
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "reason" ]
       },
       "SwitchPosition" : {
         "type" : "object",

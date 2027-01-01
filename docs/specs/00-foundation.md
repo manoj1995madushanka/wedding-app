@@ -115,7 +115,7 @@ wedding-app/
   | `UNAVAILABLE` | 503 |
 
 - Any other error uses its HTTP status name as the code, such as `NOT_FOUND` or `UNAUTHORIZED`. Three are more specific: `VALIDATION_FAILED` (400) with `errors: [{field, code}]`, `CSRF_INVALID` (403), and `FILE_TOO_LARGE` (413). A value in the body that does not fit its type, such as a phone number that does not exist, is a `VALIDATION_FAILED` with the code `INVALID` for that field.
-- Every address needs a login unless `SecurityConfiguration` in `accounts` opens it.
+- Every address needs a login unless `SecurityConfiguration` in `accounts` opens it. Everything under `/api/v1/admin/` also needs the role of an administrator and the second factor.
 - Rules about time ask the `Clock` bean from `shared`, never the system time, so that tests can move it.
 - A resource the caller may not know about returns `404`, not `403`.
 - Lists use cursor paging: `?cursor=&limit=`, default 20, maximum 50.
@@ -209,7 +209,7 @@ Retention: deleted accounts are erased after 14 days, in which the person can un
 - Every use case checks that the caller owns or may see the record. Each endpoint has a test where a different account tries it.
 - Contact details, birth time and birth place are encrypted in the database at column level, with the `BytesEncryptor` bean from `shared` (AES-256-GCM). Its key is the setting `ENCRYPTION_KEY`. If the key is lost, so is the data. To find a row by such a value, save the hash from the `KeyedHash` bean in a second column.
 - Logs never contain phone numbers, email addresses, one-time codes, birth details or free text.
-- Administrator logins need a second factor. Every administrator action on personal data is logged with a reason.
+- Administrators need a second factor before they see more than other members. Every administrator action on personal data is logged with a reason, except opening a list that names nobody ([ACC-16 to ACC-20](01-accounts.md)).
 - Partner pages are never shown to visitors without an account and carry `noindex`.
 
 ## 11. Quality bar

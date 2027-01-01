@@ -66,7 +66,7 @@ class JdbcDevices implements Devices {
 				  (id, account_id, token_hash, session_hash, browser, system, logged_in_at, created_at, updated_at)
 				VALUES (:id, :account, :token, :session, :browser, :system, :loggedIn, :now, :now)
 				ON CONFLICT (id) DO UPDATE SET token_hash = :token, session_hash = :session, browser = :browser,
-				  system = :system, logged_in_at = :loggedIn, updated_at = :now""")
+				  system = :system, logged_in_at = :loggedIn, second_factor_at = NULL, updated_at = :now""")
 			.param("id", device.id().value())
 			.param("account", device.account().value())
 			.param("token", deviceHash(deviceToken))
@@ -83,6 +83,23 @@ class JdbcDevices implements Devices {
 		jdbc.sql("UPDATE accounts.device SET token_hash = :new, updated_at = :now WHERE token_hash = :old")
 			.param("old", deviceHash(oldDeviceToken))
 			.param("new", deviceHash(newDeviceToken))
+			.param("now", OffsetDateTime.now(clock))
+			.update();
+	}
+
+	@Override
+	public void saveSecondFactor(DeviceId id, Instant time) {
+		jdbc.sql("UPDATE accounts.device SET second_factor_at = :time, updated_at = :now WHERE id = :id")
+			.param("id", id.value())
+			.param("time", Tries.utc(time))
+			.param("now", OffsetDateTime.now(clock))
+			.update();
+	}
+
+	@Override
+	public void removeSecondFactors(AccountId account) {
+		jdbc.sql("UPDATE accounts.device SET second_factor_at = NULL, updated_at = :now WHERE account_id = :account")
+			.param("account", account.value())
 			.param("now", OffsetDateTime.now(clock))
 			.update();
 	}
@@ -114,9 +131,11 @@ class JdbcDevices implements Devices {
 	}
 
 	private static Device read(ResultSet row, int number) throws SQLException {
+		OffsetDateTime secondFactor = row.getObject("second_factor_at", OffsetDateTime.class);
 		return new Device(new DeviceId(row.getObject("id", UUID.class)),
 				new AccountId(row.getObject("account_id", UUID.class)), row.getString("browser"), row.getString("system"),
-				row.getObject("logged_in_at", OffsetDateTime.class).toInstant());
+				row.getObject("logged_in_at", OffsetDateTime.class).toInstant(),
+				secondFactor == null ? null : secondFactor.toInstant());
 	}
 
 	private static OffsetDateTime oldestLogin(Instant now) {

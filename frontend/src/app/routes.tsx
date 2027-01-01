@@ -22,6 +22,10 @@ export const routes: RouteObject[] = [
           },
           { path: 'devices', lazy: async () => ({ Component: (await import('../features/accounts/DevicesPage.tsx')).DevicesPage }) },
           { path: 'settings', lazy: async () => ({ Component: (await import('../features/accounts/SettingsPage.tsx')).SettingsPage }) },
+          {
+            path: 'admin/data-requests',
+            lazy: async () => ({ Component: (await import('../features/accounts/DataRequestsPage.tsx')).DataRequestsPage }),
+          },
           { path: 'terms', lazy: async () => ({ Component: (await import('../features/accounts/TermsPage.tsx')).TermsPage }) },
           {
             path: 'notifications',

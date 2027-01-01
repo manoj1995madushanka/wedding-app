@@ -3,6 +3,7 @@ package com.weddingapp.accounts.infrastructure;
 import com.weddingapp.accounts.domain.Account;
 import com.weddingapp.accounts.domain.Accounts;
 import com.weddingapp.accounts.domain.EmailAddress;
+import com.weddingapp.accounts.domain.Role;
 import com.weddingapp.shared.AccountId;
 import com.weddingapp.shared.KeyedHash;
 import com.weddingapp.shared.PhoneNumber;
@@ -12,10 +13,12 @@ import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -130,6 +133,15 @@ class JdbcAccounts implements Accounts {
 	}
 
 	@Override
+	public void saveRoles(Account account) {
+		jdbc.sql("UPDATE accounts.account SET roles = :roles, version = version + 1, updated_at = :now WHERE id = :id")
+			.param("id", account.id().value())
+			.param("roles", account.roles().stream().map(Role::name).toArray(String[]::new))
+			.param("now", OffsetDateTime.now(clock))
+			.update();
+	}
+
+	@Override
 	public List<AccountId> findDeletionRequestedUntil(Instant time) {
 		return jdbc.sql("SELECT id FROM accounts.account WHERE deletion_requested_at <= :time")
 			.param("time", Tries.utc(time))
@@ -151,7 +163,9 @@ class JdbcAccounts implements Accounts {
 				Locale.forLanguageTag(row.getString("language")),
 				email == null ? null : new EmailAddress(email),
 				row.getObject("adult_confirmed_at", OffsetDateTime.class).toInstant(),
-				deletion == null ? null : deletion.toInstant());
+				deletion == null ? null : deletion.toInstant(),
+				Arrays.stream((String[]) row.getArray("roles").getArray()).map(Role::valueOf)
+					.collect(Collectors.toUnmodifiableSet()));
 	}
 
 	private byte[] encrypt(String text) {

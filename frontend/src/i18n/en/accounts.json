@@ -4,6 +4,7 @@
     "logIn": "Log in",
     "notifications": "Notifications",
     "settings": "Settings",
+    "administration": "Administration",
     "logOut": "Log out"
   },
   "welcome": "Welcome, {{name}}",
@@ -122,5 +123,31 @@
     "title": "Your account will be deleted",
     "text": "You can keep your account until {{time}}. After that we erase everything, and nobody can bring it back.",
     "keep": "Keep my account"
+  },
+  "secondFactor": {
+    "title": "Confirm that it is you",
+    "text": "Open the authenticator app on your phone and enter the code for Wedding App. After that you can work here for 12 hours.",
+    "label": "Code from the app",
+    "invalid": "Enter the 6 digits from the app.",
+    "lost": "If you lost the app, ask the person who runs the server for a new key."
+  },
+  "dataRequests": {
+    "title": "Data requests",
+    "text": "These people asked for a copy of their data or for their account to be deleted. Both happen without your help. If one is late, something is broken.",
+    "logged": "Each time you open this list, we log it.",
+    "none": "There are no open requests.",
+    "DOWNLOAD": "Download of their data",
+    "DELETION": "Deletion of their account",
+    "requested": "Requested: {{time}}",
+    "due": "Due: {{time}}",
+    "late": "Late. It was due: {{time}}",
+    "account": "Account: {{id}}",
+    "show": "Show name and phone number",
+    "showNamed": "Show name and phone number: {{kind}}, {{id}}",
+    "reason": "Why do you need the name and phone number?",
+    "reasonHint": "We log your reason, and the person can read it in their data. Do not write names or phone numbers.",
+    "reasonInvalid": "Enter a reason, with at most 500 letters.",
+    "confirm": "Log and show",
+    "showMore": "Show more"
   }
 }

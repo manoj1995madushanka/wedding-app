@@ -277,12 +277,16 @@ class DataDownloadAndDeletionTest extends AccountsTest {
 			.update();
 		browser.put("/api/v1/notifications/emails/NEW_ACCESS_REQUEST", "{\"on\": false}");
 		exported();
+		jdbc.sql("""
+				INSERT INTO accounts.action_log (id, action, subject_id, reason, created_at, updated_at)
+				VALUES (?, 'ACCOUNT_HOLDER_SEEN', ?, 'Call Unmistakable', now(), now())""")
+			.param(UUID.randomUUID()).param(id.value()).update();
 		login(phone, "wrong password");
 		assertThat(requestDeletion(PASSWORD).status()).isEqualTo(200);
 		// Otherwise this test would also pass if the search found nothing at all.
 		assertThat(tablesWithTraces(id)).contains("accounts.account", "accounts.device", "accounts.consent",
-				"accounts.data_export", "accounts.one_time_code", "notification.recipient", "notification.notification",
-				"notification.email_switched_off");
+				"accounts.data_export", "accounts.one_time_code", "accounts.action_log", "notification.recipient",
+				"notification.notification", "notification.email_switched_off");
 
 		clock.advance(Duration.ofDays(15));
 		jobs.run("DeleteOldTries");

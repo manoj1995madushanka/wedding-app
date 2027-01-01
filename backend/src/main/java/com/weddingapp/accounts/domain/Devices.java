@@ -17,11 +17,17 @@ public interface Devices {
 	/** Newest login first. */
 	List<Device> listLoggedIn(AccountId account, Instant now);
 
-	/** Adds the device, or replaces the one with the same id. It is logged in from now on. */
+	/** Adds the device, or replaces the one with the same id. It is logged in from now on, without a second factor. */
 	void saveLoggedIn(Device device, String deviceToken, String sessionToken);
 
 	/** Every account in this browser stays known there, but only with the new token. */
 	void replaceToken(String oldDeviceToken, String newDeviceToken);
+
+	/** Opens the administrator pages in the current session of this device. */
+	void saveSecondFactor(DeviceId id, Instant time);
+
+	/** Closes the administrator pages in every session of this account. The sessions go on. */
+	void removeSecondFactors(AccountId account);
 
 	/** The device stays known. Does nothing if there is no such session. */
 	void endSession(String sessionToken);

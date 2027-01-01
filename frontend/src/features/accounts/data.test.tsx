@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { backend, open, sent } from '../../testPages.tsx'
 
-const me = { id: '0197f3a2-6c1e-7b3a-9d52-1f0e8a7c4b21', phone: '+94771234567', displayName: 'Nimali', language: 'en', email: null, deletionAt: null }
+const me = { id: '0197f3a2-6c1e-7b3a-9d52-1f0e8a7c4b21', phone: '+94771234567', displayName: 'Nimali', language: 'en', email: null, deletionAt: null, roles: [] }
 const leaving = { ...me, deletionAt: '2027-01-28T20:00:00Z' }
 const PREPARING = { state: 'PREPARING', availableUntil: null }
 const READY = { state: 'READY', availableUntil: '2027-01-21T20:00:00Z' }

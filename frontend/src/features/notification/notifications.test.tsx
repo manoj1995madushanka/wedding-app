@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
 import { backend, open } from '../../testPages.tsx'
 
-const me = { id: '0197f3a2-6c1e-7b3a-9d52-1f0e8a7c4b21', phone: '+94771234567', displayName: 'Nimali', language: 'en' }
+const me = { id: '0197f3a2-6c1e-7b3a-9d52-1f0e8a7c4b21', phone: '+94771234567', displayName: 'Nimali', language: 'en', roles: [] }
 const message = (id: string, createdAt: string) => ({ id, template: 'NEW_ACCESS_REQUEST', values: {}, createdAt })
 const answer = (items: object[], nextCursor: string | null = null) => ({ status: 200, body: { items, nextCursor } })
 

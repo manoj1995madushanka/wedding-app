@@ -21,6 +21,11 @@ export function AccountMenu() {
       <Link to="/settings" className={linkButtonClass}>
         {t('menu.settings')}
       </Link>
+      {me.roles.includes('ADMIN') && (
+        <Link to="/admin/data-requests" className={linkButtonClass}>
+          {t('menu.administration')}
+        </Link>
+      )}
       <LogOut />
     </nav>
   ) : (

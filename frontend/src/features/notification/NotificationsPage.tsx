@@ -1,11 +1,11 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../shared/api/client.ts'
 import { useErrorText } from '../../shared/api/useErrorText.ts'
 import { formatTime } from '../../shared/formatTime.ts'
 import { linkButtonClass } from '../../shared/ui/button.ts'
 import { Page } from '../../shared/ui/Page.tsx'
+import { useFocusOnFirstNewItem } from '../../shared/ui/useFocusOnFirstNewItem.ts'
 import { ForMembers } from '../accounts/ForMembers.tsx'
 
 /** Everything that happened, newest first (docs/specs/00-foundation.md, section 8). */
@@ -58,19 +58,4 @@ function NotificationList() {
       )}
     </>
   )
-}
-
-/** After "Show more" the button moves down or goes away, so the keyboard and screen readers go on at the new items. */
-function useFocusOnFirstNewItem(pageSizes: number[]) {
-  const list = useRef<HTMLUListElement>(null)
-  const shownPages = useRef(0)
-  const pages = pageSizes.length
-  const before = pageSizes.slice(0, -1).reduce((sum, size) => sum + size, 0)
-  useEffect(() => {
-    if (shownPages.current > 0 && pages > shownPages.current) {
-      list.current?.querySelectorAll('li')[before]?.focus()
-    }
-    shownPages.current = pages
-  }, [pages, before])
-  return list
 }

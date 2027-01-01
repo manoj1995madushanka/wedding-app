@@ -58,6 +58,27 @@ number gets at most three codes an hour.
 
 The code for an email address, which you can add in the settings, is in the mail catcher at http://localhost:8025.
 
+## Make an administrator
+
+Administrators see pages that other people do not, such as the open data requests. Only a command on the server can make
+one. Sign up on the website first, and get an authenticator app, such as Google Authenticator, on your phone. Then run this
+with your own number and reason. The backend can keep running meanwhile.
+
+```sh
+cd backend
+./mvnw -q spring-boot:run -Dspring-boot.run.arguments='--administrator=add "--phone=077 123 4567" "--reason=Runs the website"'
+```
+
+It prints a key, only this once. In the app, choose "Enter a setup key", then "Time based". Reload the website, open
+"Administration" in the menu, and enter the code that the app shows.
+
+| Instead of `add` | What it does |
+| --- | --- |
+| `new-key` | Makes a new key, for somebody who lost the app. The old one stops working |
+| `remove` | Takes the role away at once |
+
+Everything that administrators do with the data of others, and each of these commands, is in the table `accounts.action_log`.
+
 ## Test the frontend
 
 ```sh

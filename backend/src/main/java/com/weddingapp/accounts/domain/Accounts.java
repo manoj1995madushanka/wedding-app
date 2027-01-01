@@ -27,9 +27,11 @@ public interface Accounts {
 
 	void saveDeletion(Account account);
 
+	void saveRoles(Account account);
+
 	/** Accounts whose owners asked for the deletion at this time or earlier. */
 	List<AccountId> findDeletionRequestedUntil(Instant time);
 
-	/** Also removes its consents, devices and data download. */
+	/** Also removes its consents, devices, data download and second factor, and its id from the action log. */
 	void remove(AccountId id);
 }

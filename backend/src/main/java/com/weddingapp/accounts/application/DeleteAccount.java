@@ -32,7 +32,8 @@ public class DeleteAccount {
 	}
 
 	/**
-	 * Asks for the password, because somebody else may hold the phone. Asking again does not change the date.
+	 * Asks for the password, because somebody else may hold the phone. Asking again does not change the date. Refuses an
+	 * administrator, so that whoever runs the server knows that one is leaving (ACC-16).
 	 *
 	 * @param network where the request came from
 	 */
@@ -43,6 +44,9 @@ public class DeleteAccount {
 		}
 		return transaction.execute(status -> {
 			Account account = accounts.findAndLock(id).orElseThrow(FindAccount::notFound);
+			if (account.isAdministrator()) {
+				throw new DomainException(Kind.CONFLICT, "ADMINISTRATOR_CANNOT_LEAVE");
+			}
 			if (account.deletionRequestedAt() != null) {
 				return account;
 			}

@@ -10,7 +10,9 @@ import java.nio.charset.StandardCharsets;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -114,14 +116,42 @@ class JdbcAccounts implements Accounts {
 		}
 	}
 
+	@Override
+	public void saveDeletion(Account account) {
+		Instant requestedAt = account.deletionRequestedAt();
+		jdbc.sql("""
+				UPDATE accounts.account SET deletion_requested_at = CAST(:requestedAt AS timestamptz), version = version + 1,
+				  updated_at = :now
+				WHERE id = :id""")
+			.param("id", account.id().value())
+			.param("requestedAt", requestedAt == null ? null : Tries.utc(requestedAt))
+			.param("now", OffsetDateTime.now(clock))
+			.update();
+	}
+
+	@Override
+	public List<AccountId> findDeletionRequestedUntil(Instant time) {
+		return jdbc.sql("SELECT id FROM accounts.account WHERE deletion_requested_at <= :time")
+			.param("time", Tries.utc(time))
+			.query((row, number) -> new AccountId(row.getObject("id", UUID.class)))
+			.list();
+	}
+
+	@Override
+	public void remove(AccountId id) {
+		jdbc.sql("DELETE FROM accounts.account WHERE id = :id").param("id", id.value()).update();
+	}
+
 	private Account read(ResultSet row, int number) throws SQLException {
+		OffsetDateTime deletion = row.getObject("deletion_requested_at", OffsetDateTime.class);
 		String email = decrypt(row.getBytes("email"));
 		return new Account(new AccountId(row.getObject("id", UUID.class)),
 				new PhoneNumber(decrypt(row.getBytes("phone"))),
 				row.getString("password_hash"), row.getString("display_name"),
 				Locale.forLanguageTag(row.getString("language")),
 				email == null ? null : new EmailAddress(email),
-				row.getObject("adult_confirmed_at", OffsetDateTime.class).toInstant());
+				row.getObject("adult_confirmed_at", OffsetDateTime.class).toInstant(),
+				deletion == null ? null : deletion.toInstant());
 	}
 
 	private byte[] encrypt(String text) {

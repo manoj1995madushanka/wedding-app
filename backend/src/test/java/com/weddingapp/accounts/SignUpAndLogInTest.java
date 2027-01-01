@@ -43,7 +43,7 @@ class SignUpAndLogInTest extends AccountsTest {
 
 		assertThat(created.status()).isEqualTo(201);
 		assertThat(created.json().propertyNames()).containsExactlyInAnyOrder("id", "phone", "displayName", "language",
-				"email");
+				"email", "deletionAt");
 		assertThat(created.json().get("phone").asString()).isEqualTo(phone.value());
 		assertThat(created.json().get("displayName").asString()).isEqualTo("නිමාලි Perera");
 		assertThat(created.json().get("language").asString()).isEqualTo("en");

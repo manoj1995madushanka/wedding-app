@@ -48,7 +48,7 @@ public class RegisterAccount {
 		checkCode.check(Destination.of(phone), CodePurpose.SIGN_UP, digits);
 		// Slow on purpose, so it is done before the transaction.
 		Account account = new Account(AccountId.create(), phone, passwords.encode(password), displayName.strip(), language,
-				null, clock.instant());
+				null, clock.instant(), null);
 		transaction.executeWithoutResult(status -> {
 			checkCode.use(Destination.of(phone), CodePurpose.SIGN_UP, digits);
 			if (!accounts.add(account)) {

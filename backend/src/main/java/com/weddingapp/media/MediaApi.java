@@ -1,6 +1,7 @@
 package com.weddingapp.media;
 
 import com.weddingapp.shared.DomainException;
+import java.util.Optional;
 
 /**
  * Keeps private photos and documents for other modules, which hold only the {@link FileId}.
@@ -34,6 +35,16 @@ public interface MediaApi {
 	 * @param size a PDF has only one form, so any size opens it
 	 */
 	String link(FileId file, PhotoSize size);
+
+	/**
+	 * The file in its largest form, for "Download my data". Takes time, so call it outside your transaction. Empty if the
+	 * file was deleted.
+	 */
+	Optional<Content> read(FileId file);
+
+	/** @param extension for a file name, such as {@code jpg} */
+	record Content(String extension, byte[] bytes) {
+	}
 
 	/**
 	 * Links to the file stop working at once. Does nothing if the file is already gone. Call this in the transaction that

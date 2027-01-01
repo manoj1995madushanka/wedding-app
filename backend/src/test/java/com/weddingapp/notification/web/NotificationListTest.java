@@ -129,8 +129,9 @@ class NotificationListTest {
 
 	private boolean newRequestsByEmail(AccountId id) {
 		JsonNode switches = json("/api/v1/notifications/emails", id);
-		assertThat(switches).hasSize(1);
-		assertThat(switches.at("/0/template").asString()).isEqualTo("NEW_ACCESS_REQUEST");
+		assertThat(switches.valueStream().map(one -> one.get("template").asString()))
+			.containsExactly("NEW_ACCESS_REQUEST", "DATA_EXPORT_READY", "ACCOUNT_DELETION_REQUESTED");
+		assertThat(switches.valueStream().skip(1)).allSatisfy(one -> assertThat(one.get("on").asBoolean()).isTrue());
 		return switches.at("/0/on").asBoolean();
 	}
 

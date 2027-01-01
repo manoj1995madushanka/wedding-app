@@ -14,7 +14,13 @@ import java.util.Set;
 public enum Template {
 
 	/** Somebody asks for Contact Details, photos or the Horoscope. */
-	NEW_ACCESS_REQUEST("/requests", EMAIL, SMS);
+	NEW_ACCESS_REQUEST("/requests", EMAIL, SMS),
+
+	/** The ZIP that somebody asked for with "Download my data" can be opened. */
+	DATA_EXPORT_READY("/settings", EMAIL),
+
+	/** Warns the owner, in case somebody else did it. */
+	ACCOUNT_DELETION_REQUESTED("/log-in", EMAIL);
 
 	private final String path;
 	private final Set<Channel> channels;

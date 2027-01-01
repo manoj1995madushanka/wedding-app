@@ -6,5 +6,13 @@
   "NEW_ACCESS_REQUEST": {
     "text": "You have a new request.",
     "email": "Somebody sends me a request"
+  },
+  "DATA_EXPORT_READY": {
+    "text": "Your data is ready. You can download it in your settings for 7 days.",
+    "email": "The data that I asked for is ready"
+  },
+  "ACCOUNT_DELETION_REQUESTED": {
+    "text": "You asked us to delete your account.",
+    "email": "Somebody asks to delete my account"
   }
 }

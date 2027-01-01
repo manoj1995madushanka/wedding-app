@@ -13,6 +13,7 @@ import com.weddingapp.shared.AccountId;
 import com.weddingapp.shared.PhoneNumber;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -90,6 +91,14 @@ class Notifications implements NotificationApi {
 			throw new IllegalArgumentException("No texts in the language " + language.toLanguageTag());
 		}
 		recipients.save(account, new Recipient(phone, email, language));
+	}
+
+	@Override
+	public SavedData dataOf(AccountId account) {
+		return new SavedData(
+				notifications.list(account, null, Integer.MAX_VALUE).stream()
+					.map(message -> new SavedMessage(message.template(), message.values(), message.createdAt())).toList(),
+				Stream.of(Template.values()).filter(template -> !recipients.wantsEmail(account, template)).toList());
 	}
 
 	@Override

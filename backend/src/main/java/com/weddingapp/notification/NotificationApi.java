@@ -2,6 +2,8 @@ package com.weddingapp.notification;
 
 import com.weddingapp.shared.AccountId;
 import com.weddingapp.shared.PhoneNumber;
+import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -64,6 +66,16 @@ public interface NotificationApi {
 	 * @throws IllegalArgumentException if there are no texts in this language
 	 */
 	void saveRecipient(AccountId account, PhoneNumber phone, @Nullable String email, Locale language);
+
+	/** Everything saved about an account except its contact details, which {@code accounts} has too. */
+	SavedData dataOf(AccountId account);
+
+	/** @param emailsSwitchedOff kinds of message that the person does not want by email */
+	record SavedData(List<SavedMessage> messages, List<Template> emailsSwitchedOff) {
+	}
+
+	record SavedMessage(Template template, Map<String, String> values, Instant createdAt) {
+	}
 
 	/** Deletes the messages, contact details and choices of an account that is erased. */
 	void forget(AccountId account);

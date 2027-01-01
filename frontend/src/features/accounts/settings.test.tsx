@@ -16,6 +16,7 @@ const click = (name: string) => userEvent.click(screen.getByRole('button', { nam
 beforeEach(() => {
   backend.set('GET /api/v1/me', { status: 200, body: me })
   backend.set('GET /api/v1/me/consents', { status: 200, body: needed })
+  backend.set('GET /api/v1/me/data-export', { status: 200, body: { state: 'NONE', availableUntil: null } })
   backend.set('GET /api/v1/notifications/emails', { status: 200, body: [{ template: 'NEW_ACCESS_REQUEST', on: true }] })
 })
 

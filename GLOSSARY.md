@@ -18,6 +18,10 @@ _Avoid_: Session (that is only one login on a **Device**), client, computer
 An **Account** holder's agreement to one use of their data, such as keeping it abroad. It records which text they read, and when they gave and withdrew it.
 _Avoid_: Permission, opt-in
 
+**Data Export**:
+A ZIP file with everything saved about one **Account** holder, which they asked for with "Download my data".
+_Avoid_: Backup, dump, report
+
 **Paid Member**:
 An **Account** holder whose **Membership** is active today.
 _Avoid_: Premium user, subscriber

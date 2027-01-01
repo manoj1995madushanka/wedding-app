@@ -109,8 +109,10 @@ for (const { code, accounts, notifications } of languages) {
       await page.route('**/api/v1/notifications/emails', (route) =>
         route.fulfill({ json: [{ template: 'NEW_ACCESS_REQUEST', on: true }] }),
       )
+      await answer(page, 'me/data-export', 200, { state: 'NONE', availableUntil: null })
       await page.goto('/settings')
       await expect(page.getByRole('checkbox')).toBeChecked()
+      await expect(page.getByRole('button', { name: accounts.data.prepare })).toBeVisible()
       await expectFitsAndIsAccessible(page)
 
       await page.getByLabel(accounts.email.label).fill('nimali.chandrasekara.rathnayake@department.example.com')
@@ -125,6 +127,34 @@ for (const { code, accounts, notifications } of languages) {
       await expect(page.getByText(accounts.email.saved)).toBeFocused()
       await expect(page.getByRole('checkbox', { name: notifications.NEW_ACCESS_REQUEST.email })).toBeChecked()
       await expectFitsAndIsAccessible(page)
+    })
+
+    test('deleting the account, the data download and the way back fit the screen and are accessible', async ({ page }) => {
+      const me = { id: 'a', phone: '+94771234567', displayName: 'Nimali', language: code, email: null }
+      await answer(page, 'me', 200, me)
+      await page.route('**/api/v1/me/consents', (route) => route.fulfill({ json: [] }))
+      await answer(page, 'me/data-export', 200, { state: 'READY', availableUntil: '2027-01-22T04:30:00Z' })
+      await page.goto('/settings')
+      await expect(page.getByRole('link', { name: accounts.data.download })).toBeVisible()
+
+      await page.getByRole('button', { name: accounts.deletion.start, exact: true }).click()
+      await expect(page.getByLabel(accounts.password.label, { exact: true })).toBeFocused()
+      await expectFitsAndIsAccessible(page)
+
+      await answer(page, 'me/deletion', 422, { code: 'PASSWORD_NOT_CORRECT' })
+      await page.getByRole('button', { name: accounts.deletion.confirm }).click()
+      await expect(page.getByRole('alert').filter({ hasText: /./ })).toBeVisible()
+      await expectFitsAndIsAccessible(page)
+
+      await answer(page, 'me/deletion', 200, { ...me, deletionAt: '2027-01-29T04:30:00Z' })
+      await page.getByRole('button', { name: accounts.deletion.confirm }).click()
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(accounts.leaving.title)
+      await expect(page.getByRole('main')).toBeFocused()
+      await expectFitsAndIsAccessible(page)
+
+      await answer(page, 'me/deletion', 200, { ...me, deletionAt: null })
+      await page.getByRole('button', { name: accounts.leaving.keep }).click()
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(accounts.settings.title)
     })
 
     test('the notifications fit the screen and are accessible', async ({ page }) => {

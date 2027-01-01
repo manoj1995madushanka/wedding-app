@@ -91,7 +91,7 @@
     "emails": "Emails from us",
     "consents": "What you agreed to",
     "agreed": "You agreed on {{time}}.",
-    "agreedNeeded": "You agreed on {{time}}. Your account needs this.",
+    "agreedNeeded": "You agreed on {{time}}. Your account needs this. To withdraw it, delete your account.",
     "devices": "See where you are logged in"
   },
   "email": {
@@ -102,5 +102,25 @@
     "remove": "Remove",
     "saved": "Your email address is saved.",
     "removed": "Your email address is removed."
+  },
+  "data": {
+    "title": "Your data",
+    "text": "Get everything that we saved about you in one file. It has your phone number and email address, so keep it in a safe place.",
+    "prepare": "Prepare my data",
+    "preparing": "We are preparing your data. This can take up to 24 hours. You get a notification when it is ready.",
+    "ready": "Your data is ready. You can download it until {{time}}.",
+    "download": "Download my data",
+    "prepareAgain": "Prepare it again with the newest data"
+  },
+  "deletion": {
+    "title": "Delete your account",
+    "text": "Your account is closed at once. For 14 days you can change your mind. After that we erase everything, and nobody can bring it back.",
+    "start": "Delete my account",
+    "confirm": "Yes, delete my account"
+  },
+  "leaving": {
+    "title": "Your account will be deleted",
+    "text": "You can keep your account until {{time}}. After that we erase everything, and nobody can bring it back.",
+    "keep": "Keep my account"
   }
 }

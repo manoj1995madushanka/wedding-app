@@ -4,6 +4,14 @@
     "email": "Somebody sent you a request on Wedding App. Log in to read and answer it:\n\n{{link}}\n\nYou can switch off these emails in your settings.",
     "sms": "You have a new request on Wedding App: {{link}}"
   },
+  "DATA_EXPORT_READY": {
+    "subject": "Your data is ready",
+    "email": "Your data from Wedding App is ready. You can download it in your settings for the next 7 days:\n\n{{link}}\n\nYou can switch off these emails in your settings."
+  },
+  "ACCOUNT_DELETION_REQUESTED": {
+    "subject": "Your account will be deleted",
+    "email": "Somebody asked us to delete your account on Wedding App. We will erase it after 14 days.\n\nIf you want to keep it, log in before then and choose \"Keep my account\":\n\n{{link}}\n\nIf this was not you, also choose a new password."
+  },
   "ONE_TIME_CODE": {
     "subject": "Confirm your email address",
     "email": "Your Wedding App code is {{code}}. It works for 5 minutes. Enter it on the settings page to confirm this email address.\n\nNever give it to anybody. If you did not ask for it, you can ignore this email.",

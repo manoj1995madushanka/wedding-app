@@ -2,6 +2,8 @@ package com.weddingapp.accounts.domain;
 
 import com.weddingapp.shared.AccountId;
 import com.weddingapp.shared.PhoneNumber;
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 public interface Accounts {
@@ -22,4 +24,12 @@ public interface Accounts {
 
 	/** @return false if another account has this email address. Safe when two people try at the same moment */
 	boolean saveEmail(Account account);
+
+	void saveDeletion(Account account);
+
+	/** Accounts whose owners asked for the deletion at this time or earlier. */
+	List<AccountId> findDeletionRequestedUntil(Instant time);
+
+	/** Also removes its consents, devices and data download. */
+	void remove(AccountId id);
 }

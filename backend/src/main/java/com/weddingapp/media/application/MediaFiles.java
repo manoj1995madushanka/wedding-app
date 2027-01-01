@@ -14,6 +14,7 @@ import com.weddingapp.shared.DomainException;
 import com.weddingapp.shared.DomainException.Kind;
 import java.util.EnumSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
@@ -76,6 +77,13 @@ class MediaFiles implements MediaApi {
 		LinkSigner.Signature signature = links.sign(file, size);
 		return "/api/v1/files/%s/%s?expires=%d&signature=%s"
 			.formatted(file.value(), size, signature.expires(), signature.value());
+	}
+
+	@Override
+	public Optional<Content> read(FileId file) {
+		return files.typeOf(file).map(type -> type.partFor(PhotoSize.LARGE))
+			.flatMap(part -> storage.read(file, part)
+				.map(bytes -> new Content(part.substring(part.lastIndexOf('.') + 1), bytes)));
 	}
 
 	@Override

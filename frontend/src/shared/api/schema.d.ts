@@ -164,6 +164,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/data-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["dataExport"];
+        put?: never;
+        post: operations["requestDataExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/data-export/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["downloadDataExport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestDeletion"];
+        delete: operations["undoDeletion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/devices": {
         parameters: {
             query?: never;
@@ -302,7 +350,7 @@ export interface components {
         EmailSwitch: {
             on: boolean;
             /** @enum {string} */
-            template: "NEW_ACCESS_REQUEST";
+            template: "NEW_ACCESS_REQUEST" | "DATA_EXPORT_READY" | "ACCOUNT_DELETION_REQUESTED";
         };
         InboxMessage: {
             /** Format: date-time */
@@ -310,7 +358,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            template: "NEW_ACCESS_REQUEST";
+            template: "NEW_ACCESS_REQUEST" | "DATA_EXPORT_READY" | "ACCOUNT_DELETION_REQUESTED";
             values: {
                 [key: string]: string;
             };
@@ -325,6 +373,8 @@ export interface components {
             phone: string;
         };
         Me: {
+            /** Format: date-time */
+            deletionAt?: string | null;
             displayName: string;
             email?: string | null;
             /** Format: uuid */
@@ -342,6 +392,12 @@ export interface components {
             textVersion: number;
             /** Format: date-time */
             withdrawnAt?: string | null;
+        };
+        MyDataExport: {
+            /** Format: date-time */
+            availableUntil?: string | null;
+            /** @enum {string} */
+            state: "NONE" | "PREPARING" | "READY";
         };
         MyDevice: {
             browser?: string | null;
@@ -379,6 +435,9 @@ export interface components {
             items: components["schemas"]["InboxMessage"][];
             /** Format: uuid */
             nextCursor?: string | null;
+        };
+        Password: {
+            password: string;
         };
         Problem: {
             code: string;
@@ -785,6 +844,155 @@ export interface operations {
             };
         };
     };
+    dataExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDataExport"];
+                };
+            };
+            /** @description Any error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    requestDataExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyDataExport"];
+                };
+            };
+            /** @description Any error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    downloadDataExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            /** @description Any error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    requestDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Password"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Any error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    undoDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Any error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     devices: {
         parameters: {
             query?: never;
@@ -1002,7 +1210,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                template: "NEW_ACCESS_REQUEST";
+                template: "NEW_ACCESS_REQUEST" | "DATA_EXPORT_READY" | "ACCOUNT_DELETION_REQUESTED";
             };
             cookie?: never;
         };

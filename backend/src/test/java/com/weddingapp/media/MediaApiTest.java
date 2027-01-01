@@ -141,6 +141,18 @@ class MediaApiTest {
 	}
 
 	@Test
+	void acc10_otherModulesCanReadAFileInItsLargestForm() throws IOException {
+		MediaApi.Content photo = media.read(savePhoto("gps.jpg")).orElseThrow();
+		assertThat(photo.extension()).isEqualTo("jpg");
+		assertThat(ImageIO.read(new ByteArrayInputStream(photo.bytes())).getWidth()).isEqualTo(PhotoSize.LARGE.width());
+
+		byte[] pdf = Samples.read("document.pdf");
+		MediaApi.Content document = media.read(media.save(media.prepareDocument(pdf))).orElseThrow();
+		assertThat(document.extension()).isEqualTo("pdf");
+		assertThat(document.bytes()).isEqualTo(pdf);
+	}
+
+	@Test
 	void deletedFileIsGone() {
 		FileId photo = savePhoto("orientation-1.jpg");
 		String link = media.link(photo, PhotoSize.SMALL);
@@ -148,6 +160,7 @@ class MediaApiTest {
 
 		media.delete(photo);
 
+		assertThat(media.read(photo)).isEmpty();
 		assertRefused(link, 404, "NOT_FOUND");
 		await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> assertThat(savedParts(photo)).isEmpty());
 	}

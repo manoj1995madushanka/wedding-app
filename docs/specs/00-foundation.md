@@ -156,6 +156,7 @@ Every table has `created_at`, `updated_at` and, for aggregates, `version`.
 - HEIC is read by the program `heif-convert` from libheif, which must be installed wherever the backend runs. On Debian and Ubuntu the part that reads iPhone photos is a separate package, see the [README](../../README.md). It has had many security holes, so update it often.
 - Uploading takes two calls. `MediaApi.preparePhoto` is slow, so call it before the transaction. `MediaApi.save` belongs in the transaction that saves the id.
 - A module that deletes a record also calls `MediaApi.delete` for its files, because `media` does not know whose they are.
+- `MediaApi.read` gives another module the bytes of a file, for "Download my data".
 - A crash while saving can leave content that `media.file` does not list. Every night at 3:00 Colombo time, such content older than one day is deleted.
 
 ## 8. Notifications
@@ -175,7 +176,7 @@ SMS costs money, so nothing else uses it. SMS and email never contain a partner'
 - `notify` belongs in the caller's transaction. Email and SMS go out after it. If one fails, it is retried like any event for three days, and then only the app shows the message.
 - `sendCode`, `sendAlreadyRegistered`, `sendNoAccount` and `askCandidate` send an SMS to a phone number, not to an account. They send at once and throw if that fails.
 - `sendEmailCode` does the same for an email address, which `accounts` confirms before saving it.
-- `accounts` calls `saveRecipient` when an account is created or its phone, email or language changes, and `forget` when it is erased. Only a confirmed email address may be saved.
+- `accounts` calls `saveRecipient` when an account is created or its phone, email or language changes, and `forget` when it is erased. `dataOf` gives it the messages for "Download my data". Only a confirmed email address may be saved.
 - The app shows the messages on its own page. `GET /notifications?cursor=&limit=` answers `{items: [{id, template, values, createdAt}], nextCursor}`, newest first. The frontend needs a text for each `Template` in `notifications.json`.
 - `GET /notifications/emails` lists every `Template` that goes out by email and whether it is on. `PUT /notifications/emails/{template}` with `{on}` switches it. The switches are in the [settings](01-accounts.md).
 - The log-only SMS sender exists only in the `local` profile, because logs may not contain phone numbers or codes. Without it the backend does not start, so the site cannot go live before an SMS company is connected.
@@ -198,7 +199,7 @@ Sri Lanka's Personal Data Protection Act No. 9 of 2022, as amended by Act No. 22
 
 The 2025 amendment says the Act's remaining provisions start on dates set by the Minister. No confirmed start date was found, so build as if it applies now.
 
-Retention: deleted accounts are erased within 30 days, except payment records that tax law requires. Identity documents are deleted once checked.
+Retention: deleted accounts are erased after 14 days, in which the person can undo it, and so within the 30 days that we promise. Each module [does its part](01-accounts.md#what-each-later-module-must-do). Only payment records that tax law requires stay. Identity documents are deleted once checked.
 
 ## 10. Security
 

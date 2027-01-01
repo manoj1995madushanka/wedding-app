@@ -435,6 +435,153 @@
         "tags" : [ "my-consents-controller" ]
       }
     },
+    "/api/v1/me/data-export" : {
+      "get" : {
+        "operationId" : "dataExport",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyDataExport"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "my-data-controller" ]
+      },
+      "post" : {
+        "operationId" : "requestDataExport",
+        "responses" : {
+          "202" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyDataExport"
+                }
+              }
+            },
+            "description" : "Accepted"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "my-data-controller" ]
+      }
+    },
+    "/api/v1/me/data-export/file" : {
+      "get" : {
+        "operationId" : "downloadDataExport",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/zip" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "my-data-controller" ]
+      }
+    },
+    "/api/v1/me/deletion" : {
+      "delete" : {
+        "operationId" : "undoDeletion",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "my-data-controller" ]
+      },
+      "post" : {
+        "operationId" : "requestDeletion",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Password"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Me"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "default" : {
+            "content" : {
+              "application/problem+json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description" : "Any error"
+          }
+        },
+        "tags" : [ "my-data-controller" ]
+      }
+    },
     "/api/v1/me/devices" : {
       "get" : {
         "operationId" : "devices",
@@ -679,7 +826,7 @@
           "required" : true,
           "schema" : {
             "type" : "string",
-            "enum" : [ "NEW_ACCESS_REQUEST" ]
+            "enum" : [ "NEW_ACCESS_REQUEST", "DATA_EXPORT_READY", "ACCOUNT_DELETION_REQUESTED" ]
           }
         } ],
         "requestBody" : {
@@ -773,7 +920,7 @@
           },
           "template" : {
             "type" : "string",
-            "enum" : [ "NEW_ACCESS_REQUEST" ]
+            "enum" : [ "NEW_ACCESS_REQUEST", "DATA_EXPORT_READY", "ACCOUNT_DELETION_REQUESTED" ]
           }
         },
         "required" : [ "on", "template" ]
@@ -791,7 +938,7 @@
           },
           "template" : {
             "type" : "string",
-            "enum" : [ "NEW_ACCESS_REQUEST" ]
+            "enum" : [ "NEW_ACCESS_REQUEST", "DATA_EXPORT_READY", "ACCOUNT_DELETION_REQUESTED" ]
           },
           "values" : {
             "type" : "object",
@@ -835,6 +982,10 @@
       "Me" : {
         "type" : "object",
         "properties" : {
+          "deletionAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
           "displayName" : {
             "type" : "string"
           },
@@ -878,6 +1029,20 @@
           }
         },
         "required" : [ "givenAt", "language", "purpose", "textVersion" ]
+      },
+      "MyDataExport" : {
+        "type" : "object",
+        "properties" : {
+          "availableUntil" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PREPARING", "READY" ]
+          }
+        },
+        "required" : [ "state" ]
       },
       "MyDevice" : {
         "type" : "object",
@@ -997,6 +1162,17 @@
           }
         },
         "required" : [ "items" ]
+      },
+      "Password" : {
+        "type" : "object",
+        "properties" : {
+          "password" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "password" ]
       },
       "Problem" : {
         "type" : "object",

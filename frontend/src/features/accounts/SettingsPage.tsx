@@ -1,5 +1,4 @@
 import { useMutation } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { api } from '../../shared/api/client.ts'
@@ -8,13 +7,16 @@ import { linkButtonClass } from '../../shared/ui/button.ts'
 import { Page } from '../../shared/ui/Page.tsx'
 import { EmailSwitches } from '../notification/EmailSwitches.tsx'
 import { ConsentSettings } from './ConsentSettings.tsx'
+import { DataDownload } from './DataDownload.tsx'
+import { DeleteAccount } from './DeleteAccount.tsx'
 import { EmailSettings } from './EmailSettings.tsx'
 import { ForMembers } from './ForMembers.tsx'
 import { LanguageChoice } from './LanguageChoice.tsx'
+import { Section } from './Section.tsx'
 import { TermsLink } from './TermsLink.tsx'
 import { type Me, useUpdateMe } from './useMe.ts'
 
-/** Language, email address, emails, consents and devices (docs/specs/01-accounts.md, screen 5). */
+/** Language, email address, emails, consents, devices, and the person's data (docs/specs/01-accounts.md, screen 5). */
 export function SettingsPage() {
   const { t } = useTranslation('accounts')
   return (
@@ -41,18 +43,15 @@ export function SettingsPage() {
               {t('settings.devices')}
             </Link>
           </Section>
+          <Section title={t('data.title')}>
+            <DataDownload />
+          </Section>
+          <Section title={t('deletion.title')}>
+            <DeleteAccount />
+          </Section>
         </Page>
       )}
     </ForMembers>
-  )
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex w-full flex-col items-start gap-3 border-t border-line pt-6">
-      <h2 className="text-xl font-semibold text-ink">{title}</h2>
-      {children}
-    </section>
   )
 }
 

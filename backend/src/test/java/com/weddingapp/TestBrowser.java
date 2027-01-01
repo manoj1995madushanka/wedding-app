@@ -39,6 +39,12 @@ public class TestBrowser {
 		return keepCookies(prepare(client.get().uri(uri)).exchange());
 	}
 
+	/** @return the content of a file. Fails unless the answer is 200 */
+	public byte[] download(String uri) {
+		return prepare(client.get().uri(uri)).exchange().expectStatus().isOk().expectBody().returnResult()
+			.getResponseBodyContent();
+	}
+
 	public Answer post(String uri, String json) {
 		return change(() -> prepare(client.post().uri(uri)).contentType(MediaType.APPLICATION_JSON).body(json).exchange());
 	}

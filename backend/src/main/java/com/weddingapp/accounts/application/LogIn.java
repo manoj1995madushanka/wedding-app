@@ -12,6 +12,7 @@ import com.weddingapp.shared.PhoneNumber;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -59,6 +60,19 @@ public class LogIn {
 	 */
 	public Account logIn(PhoneNumber phone, String password, @Nullable String code, @Nullable String deviceToken,
 			String network) {
+		Account account = findByPassword(phone, password, network).orElseThrow(LogIn::notCorrect);
+		if (!isKnown(account, deviceToken)) {
+			confirmDevice(account, code, network);
+		}
+		return account;
+	}
+
+	/**
+	 * Counts every wrong password, and takes equally long for a number without an account.
+	 *
+	 * @return empty if the number has no account or the password is wrong
+	 */
+	Optional<Account> findByPassword(PhoneNumber phone, String password, String network) {
 		// Counts as failed until the password turns out to be right, so many tries at the same moment do not slip through.
 		transaction.executeWithoutResult(status -> {
 			refuseTooMany(phone, network);
@@ -67,13 +81,10 @@ public class LogIn {
 		Account account = accounts.find(phone).orElse(null);
 		boolean right = passwords.matches(password, account == null ? hashOfNoPassword : account.passwordHash());
 		if (account == null || !right) {
-			throw notCorrect();
+			return Optional.empty();
 		}
 		transaction.executeWithoutResult(status -> failures.clear(phone));
-		if (!isKnown(account, deviceToken)) {
-			confirmDevice(account, code, network);
-		}
-		return account;
+		return Optional.of(account);
 	}
 
 	static DomainException notCorrect() {
